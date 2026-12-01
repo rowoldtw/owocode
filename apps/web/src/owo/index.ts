@@ -5,6 +5,7 @@ import { isElectron } from "../env";
 import { isMacPlatform } from "../lib/utils";
 import { startOwoComposerUnderlay } from "./composerUnderlay";
 import { startOwoDetailsMotion } from "./detailsMotion";
+import { startOwoGlassUnderlay } from "./glassUnderlay";
 import { startOwoSettings } from "./settings";
 import { startOwoWindowButtons } from "./windowButtons";
 
@@ -14,6 +15,7 @@ if (typeof document !== "undefined" && isElectron && isMacPlatform(navigator.pla
   document.documentElement.dataset.owoVibrancy = "";
   startOwoWindowButtons();
   startOwoComposerUnderlay();
+  startOwoGlassUnderlay();
 }
 
 // Everywhere (web too): OwO's own settings, and the chat lane easing aside when the thread

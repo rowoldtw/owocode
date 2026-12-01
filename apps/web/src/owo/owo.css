@@ -176,10 +176,26 @@ html[data-owo-vibrancy]
   transition: border-radius 0s linear var(--panel-animation-duration);
 }
 
-/* Glass popups (menus, popovers, hover cards) blur what's behind them, which over a translucent
-   page leaves a crisp copy showing through their 20% gap. Make them nearly solid instead. */
+/* Glass surfaces blur what's behind them, which over a translucent page leaves a crisp copy
+   showing through their 20% gap. In-page ones (the details card) stay nearly solid; popups get a
+   solid patch beneath the page instead (owo/glassUnderlay.ts), so they keep stock's blur. */
 html[data-owo-vibrancy] {
   --glass-opacity: 94%;
+}
+html[data-owo-vibrancy] body > :not(#root) {
+  --glass-opacity: 80%;
+}
+html[data-owo-vibrancy] [data-owo-glass-underlays] {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-owo-vibrancy] [data-owo-glass-underlays] > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-color: var(--background);
 }
 
 /* The page's own full-size layers repaint the solid canvas color; let the card's tint show.
