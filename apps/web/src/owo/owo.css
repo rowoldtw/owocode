@@ -31,7 +31,7 @@
 /* Let the native material through everything behind the sidebar and page. */
 /* A compact top bar (stock is 52px); the desktop app places the traffic lights to match. */
 html[data-owo-vibrancy] {
-  --workspace-topbar-height: 42px;
+  --workspace-topbar-height: 38px;
 }
 
 html[data-owo-vibrancy],
@@ -169,37 +169,18 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
   background-color: transparent !important;
 }
 
-/* Side-by-side panes: a solid frame (the top bars and a thin gutter) holds two translucent page
-   cards, the chat and the right panel (a sub-agent, diff, browser…). The panel's tab bar is
-   frame like the chat's top bar, and every card corner curves into the frame. The panel paints
-   its frame as background layers, so its own content stays a see-through page like the chat. */
+/* Side-by-side panes: the top bar and the right panel (a sub-agent, diff, browser…) form one
+   frame of solid page color around the chat, which stays a translucent card with every corner
+   rounded. The panel's tab bar lines up with the chat's top bar, it casts a soft shadow onto the
+   chat, and a piece under its bottom-left corner curves around the chat's bottom-right. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
-  --owo-gutter: 0.375rem;
-  --owo-frame: linear-gradient(var(--background), var(--background));
   z-index: 1;
   border-left-color: transparent !important;
-  background:
-    var(--owo-frame) top / 100% var(--workspace-topbar-height) no-repeat,
-    var(--owo-frame) left / var(--owo-gutter) 100% no-repeat,
-    radial-gradient(
-        circle at 100% 100%,
-        transparent calc(var(--owo-radius) - 0.5px),
-        var(--background) var(--owo-radius)
-      )
-      left var(--owo-gutter) top var(--workspace-topbar-height) / var(--owo-radius)
-      var(--owo-radius) no-repeat,
-    radial-gradient(
-        circle at 0 100%,
-        transparent calc(var(--owo-radius) - 0.5px),
-        var(--background) var(--owo-radius)
-      )
-      right 0 top var(--workspace-topbar-height) / var(--owo-radius) var(--owo-radius) no-repeat,
-    radial-gradient(
-        circle at 100% 0,
-        transparent calc(var(--owo-radius) - 0.5px),
-        var(--background) var(--owo-radius)
-      )
-      left var(--owo-gutter) bottom 0 / var(--owo-radius) var(--owo-radius) no-repeat !important;
+  background-color: var(--background) !important;
+  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
+}
+:root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
+  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.6);
 }
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::after {
   content: "";
@@ -598,7 +579,12 @@ html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region {
 }
 
 /* The terminal drawer joins the frame like the side panel: solid page color, no hairline, and
-   curves at its top corners so the chat page's bottom corners round into it. */
+   curves at its top corners so the chat page's bottom corners round into it. The drawer sits in
+   two clipping wrappers (for its open/close animation); while open they let the curves out. */
+html[data-owo-vibrancy] .grid-rows-\[1fr\]:has(> * > [data-terminal-owner="drawer"]),
+html[data-owo-vibrancy] .grid-rows-\[1fr\] > :has(> [data-terminal-owner="drawer"]) {
+  overflow-clip-margin: var(--owo-radius);
+}
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
   overflow: visible;
   border-top-color: transparent !important;
@@ -648,9 +634,8 @@ html[data-owo-vibrancy][data-owo-flat] [data-chat-header] + * :has(> .messages-t
   --owo-corner: 0px;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
-  --owo-radius: 0px;
-  --owo-gutter: 0px;
   border-left-color: var(--border) !important;
+  box-shadow: none;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
   border-top-color: var(--border) !important;
