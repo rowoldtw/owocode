@@ -1,25 +1,18 @@
 /*
- * owo: Dia-style window. The sidebar sits straight on the window's native vibrancy, and the
- * page is a rounded card beside it that the sidebar's material wraps around.
+ * owo: Dia-style window. The sidebar is the window's native vibrancy itself, and the page
+ * fills the rest of the window, curving into the sidebar where the two meet.
  *
- * Two translucency levels over one material. Themes can tune them in their custom CSS:
- *   :root { --owo-sidebar-tint: 30%; --owo-card-tint: 85%; --owo-gap: 6px; --owo-radius: 14px; }
+ * Themes can tune it in their custom CSS, e.g.
+ *   :root { --owo-sidebar-tint: 10%; --owo-card-tint: 85%; --owo-radius: 14px; }
  */
 
 :root {
-  --owo-sidebar-tint: 38%;
-  --owo-card-tint: 90%;
-  --owo-gap: 8px;
+  --owo-sidebar-tint: 0%;
+  --owo-card-tint: 94%;
   --owo-radius: 12px;
-  --owo-card-shadow: 0 6px 24px rgb(0 0 0 / 0.06);
-}
-:root.dark {
-  --owo-sidebar-tint: 32%;
-  --owo-card-tint: 88%;
-  --owo-card-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
 }
 
-/* Let the native material through everything behind the sidebar and card. */
+/* Let the native material through everything behind the sidebar and page. */
 html[data-owo-vibrancy],
 html[data-owo-vibrancy] body,
 html[data-owo-vibrancy] #root,
@@ -27,7 +20,7 @@ html[data-owo-vibrancy] [data-slot="sidebar-wrapper"] {
   background-color: transparent !important;
 }
 
-/* Sidebar: no panel of its own, just a light tint on the material. */
+/* Sidebar: no panel of its own, just the material (plus an optional tint). */
 html[data-owo-vibrancy] [data-slot="sidebar-inner"] {
   background-color: color-mix(
     in srgb,
@@ -39,11 +32,10 @@ html[data-owo-vibrancy] [data-slot="sidebar-container"] {
   border-color: transparent !important;
 }
 
-/* Page: a rounded card the sidebar curves around. */
+/* Page: flush with the window, rounded only where it meets the sidebar. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
-  margin: var(--owo-gap) var(--owo-gap) var(--owo-gap) 0;
-  height: calc(100dvh - 2 * var(--owo-gap)) !important;
-  border-radius: var(--owo-radius);
+  border-start-start-radius: var(--owo-radius);
+  border-end-start-radius: var(--owo-radius);
   overflow: hidden;
   isolation: isolate;
   background-color: color-mix(
@@ -51,29 +43,14 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
     var(--background) var(--owo-card-tint),
     transparent
   ) !important;
-  box-shadow: var(--owo-card-shadow);
 }
 
-/* Slide the card's left gap with the sidebar instead of snapping it. */
-html[data-owo-vibrancy] [data-panel-animations="true"] [data-slot="sidebar-inset"] {
-  transition: margin-left var(--panel-animation-duration) ease-out;
-}
-
-/* With the sidebar hidden, the card keeps an even gap on every side. */
+/* With the sidebar hidden there is nothing to curve into. */
 html[data-owo-vibrancy]:has([data-slot="sidebar"][data-state="collapsed"])
   [data-slot="sidebar-inset"],
 html[data-owo-vibrancy]:not(:has([data-slot="sidebar"])) [data-slot="sidebar-inset"] {
-  margin-left: var(--owo-gap);
+  border-radius: 0;
 }
-
-/* The strip above the card is window chrome, so it should drag the window. */
-html[data-owo-vibrancy] body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: var(--owo-gap);
-  -webkit-app-region: drag;
-  app-region: drag;
-  pointer-events: none;
-  z-index: 0;
+html[data-owo-vibrancy] [data-panel-animations="true"] [data-slot="sidebar-inset"] {
+  transition: border-radius var(--panel-animation-duration) ease-out;
 }

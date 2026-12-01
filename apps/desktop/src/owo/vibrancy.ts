@@ -16,7 +16,8 @@ export function owoVibrancyWindowOptions(
 > {
   if (!owoVibrancyEnabled(platform)) return {};
   return {
-    vibrancy: "under-window",
+    // "sidebar" lets more wallpaper color through than the grayer "under-window"
+    vibrancy: "sidebar",
     // stay vibrant when the window loses focus, like Dia
     visualEffectState: "active",
     // electron ignores the background's alpha unless the window is transparent
