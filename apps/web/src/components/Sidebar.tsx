@@ -3136,6 +3136,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   }}
                 >
                   <ComboboxTrigger
+                    // owo: the spaces swipe animates this icon (owo/spaces).
+                    data-owo-space-icon=""
                     render={
                       <SidebarHeaderIconButton
                         label={
