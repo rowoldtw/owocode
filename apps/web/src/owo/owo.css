@@ -11,6 +11,7 @@
   /* the page is vibrant too, just less than the sidebar */
   --owo-card-tint: 74%;
   --owo-radius: 18px;
+  --owo-scrollbar-width: 12px;
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.18), 0 0 14px rgb(0 0 0 / 0.12);
 }
 :root.dark {
@@ -108,26 +109,73 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background {
   background-color: transparent !important;
 }
 
-/* Chat header floats over the timeline with no band of its own: messages fade out as they
-   scroll up into it, so the title stays clean and the page's vibrancy runs to the top. */
-html[data-owo-vibrancy] :has(> [data-chat-header]) {
-  position: relative;
-}
+/* Chat header stays in place with no band of its own; only the message list slides up under
+   it, fading out as it goes, so the title stays clean and the page's vibrancy runs to the top.
+   Everything else in the canvas (details card, composer) keeps its normal position. */
 html[data-owo-vibrancy] [data-chat-header] {
-  position: absolute !important;
-  inset: 0 0 auto 0;
   z-index: 30;
+}
+html[data-owo-vibrancy] [data-chat-header] + * :has(> .messages-timeline-scroll) {
+  margin-top: calc(-1 * var(--workspace-topbar-height));
+  height: calc(100% + var(--workspace-topbar-height));
 }
 html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
   padding-top: calc(var(--workspace-topbar-height) + 0.75rem);
 }
-/* Masking the scroller itself hides the virtualized list, so mask its still wrapper. */
-html[data-owo-vibrancy] [data-chat-header] + * {
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 1.75rem,
-    #000 calc(var(--workspace-topbar-height) + 0.75rem)
-  );
+
+/* Fade only the message list. Masking the scroller hides the virtualized list, and masking a
+   wider wrapper clipped the details card and broke the composer's blur, so mask the scroller's
+   own still parent, leaving the scrollbar strip unmasked. The scrollbar starts below the header. */
+html[data-owo-vibrancy] [data-chat-header] + * :has(> .messages-timeline-scroll) {
+  mask-image:
+    linear-gradient(
+      to bottom,
+      transparent 1.75rem,
+      #000 calc(var(--workspace-topbar-height) + 0.75rem)
+    ),
+    linear-gradient(#000, #000);
+  mask-size:
+    calc(100% - var(--owo-scrollbar-width)) 100%,
+    var(--owo-scrollbar-width) 100%;
+  mask-position:
+    left top,
+    right top;
+  mask-repeat: no-repeat;
+}
+html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll::-webkit-scrollbar-track {
+  margin-top: calc(var(--workspace-topbar-height) + 0.25rem);
+}
+
+/* No resize line on the sidebar's edge. */
+html[data-owo-vibrancy] [data-slot="sidebar-rail"]::after {
+  background: transparent !important;
+}
+
+/* Sidebar search reads as a field even when idle. */
+html[data-owo-vibrancy] [data-slot="sidebar"] div:has(> svg.lucide-search) {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
+}
+html[data-owo-vibrancy]
+  [data-slot="sidebar"]
+  div:has(> svg.lucide-search):is(:hover, :focus-within) {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 10%, transparent);
+}
+
+/* Thread rows are little cards of the chat's own material, like Dia's tabs: faint at rest,
+   the open thread at the same tint as the chat page. */
+html[data-owo-vibrancy] [data-sidebar-row] {
+  background-color: color-mix(in srgb, var(--background) 22%, transparent) !important;
+}
+html[data-owo-vibrancy] [data-sidebar-row]:hover {
+  background-color: color-mix(in srgb, var(--background) 42%, transparent) !important;
+}
+html[data-owo-vibrancy] [data-sidebar-row][aria-current="page"] {
+  background-color: color-mix(
+    in srgb,
+    var(--background) var(--owo-card-tint),
+    transparent
+  ) !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
 
 /* With the sidebar hidden there is nothing to curve into. Keep the curve for the whole slide

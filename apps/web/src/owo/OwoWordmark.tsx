@@ -5,7 +5,13 @@ import type { SVGProps } from "react";
 // headroom above the glyphs: they land at the surrounding text's x-height and sit on its baseline.
 export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg {...props} viewBox="0 -12 32 12" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      {...props}
+      viewBox="0 -12 32 12"
+      // the round glyphs overshoot the baseline a hair; don't clip them
+      overflow="visible"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <text
         x="0"
         y="0"
