@@ -24,6 +24,7 @@ import { observeResize } from "../../lib/observeResize";
 import { msg } from "gt-react";
 import { m } from "../../i18n/messages";
 import { subscribeI18n } from "../../i18n/runtime";
+import { owoTerminalGlass } from "../../owo/terminalGlass";
 
 const DEFAULT_TERMINAL_FONT_SIZE = 12;
 const MIN_TERMINAL_FONT_SIZE = 6;
@@ -752,10 +753,11 @@ export class GhosttyTerminalSurface {
     updateAccessibleNames();
     mount.replaceChildren(canvas, input, scrollbar);
 
-    const context = canvas.getContext("2d", { alpha: false });
+    // owo: see-through over the window's glass (owo/terminalGlass.ts).
+    const context = canvas.getContext("2d", { alpha: owoTerminalGlass() });
     if (!context) throw new Error("Canvas 2D is unavailable");
     context.fillStyle = `rgb(${options.theme.background.r}, ${options.theme.background.g}, ${options.theme.background.b})`;
-    context.fillRect(0, 0, canvas.width, canvas.height);
+    if (!owoTerminalGlass()) context.fillRect(0, 0, canvas.width, canvas.height);
     const stopObservingI18n = subscribeI18n(updateAccessibleNames);
     try {
       const fontSize = terminalFontSize(options.font?.size);
@@ -2150,6 +2152,7 @@ export class GhosttyTerminalSurface {
       previousCursorY: this.renderedCursorY,
       focused: this.focused,
       hoveredLinkRange: this.hoveredLink?.range ?? null,
+      clearBackground: owoTerminalGlass(),
       ...(this.theme.selectionBackground !== undefined
         ? { selectionBackground: this.theme.selectionBackground }
         : {}),

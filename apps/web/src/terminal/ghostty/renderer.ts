@@ -251,6 +251,8 @@ export function renderGhosttySnapshot(options: {
   readonly selectionBackground?: string;
   readonly hoveredLinkRange?: GhosttyCellRange | null;
   readonly originY?: number;
+  /** owo: leave the default background transparent (a see-through canvas) instead of painting it. */
+  readonly clearBackground?: boolean;
 }): void {
   const {
     context,
@@ -292,7 +294,9 @@ export function renderGhosttySnapshot(options: {
     context.save();
     context.resetTransform();
     context.fillStyle = cssColor(snapshot.background);
-    context.fillRect(0, 0, context.canvas.width, context.canvas.height);
+    if (options.clearBackground)
+      context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+    else context.fillRect(0, 0, context.canvas.width, context.canvas.height);
     context.restore();
   }
 
@@ -304,7 +308,8 @@ export function renderGhosttySnapshot(options: {
     const height = rowTop(rowIndex + 1) - top;
 
     context.fillStyle = cssColor(snapshot.background);
-    context.fillRect(0, top, rowWidth, height);
+    if (options.clearBackground) context.clearRect(0, top, rowWidth, height);
+    else context.fillRect(0, top, rowWidth, height);
 
     let backgroundStart = 0;
     while (backgroundStart < row.cells.length) {
