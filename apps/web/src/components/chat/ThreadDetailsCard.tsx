@@ -18,6 +18,7 @@ import {
   resolveThreadDetailsCardDensity,
 } from "./threadDetailsCardLayout";
 import { observeResize } from "../../lib/observeResize";
+import { usePanelAnimationSettings, usePanelPresence } from "../../panelAnimations";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 
 export function ThreadDetailsCard({
@@ -45,6 +46,15 @@ export function ThreadDetailsCard({
   const topInset = canvas?.detailsCardTopInset ?? 0;
   const inlineOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "inline"),
+  );
+  // owo: keep the inline card mounted while it animates out
+  const panelAnimation = usePanelAnimationSettings();
+  const inlinePresence = usePanelPresence(
+    inlineOpen,
+    true,
+    panelAnimation.active,
+    `${threadRef.environmentId}:${threadRef.threadId}`,
+    panelAnimation.durationMs,
   );
   const popoverOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "popover"),
@@ -148,8 +158,10 @@ export function ThreadDetailsCard({
         useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
       }}
     >
-      {placement && inlineOpen ? (
+      {placement && inlinePresence.present ? (
         <aside
+          data-state={inlineOpen ? "open" : "closed"}
+          inert={!inlineOpen}
           {...detailsArea}
           data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
           // Skip the return transition to avoid overlapping the rising preview.

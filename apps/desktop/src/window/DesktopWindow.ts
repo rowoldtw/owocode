@@ -525,7 +525,7 @@ export const make = Effect.gen(function* () {
 
     pendingMainReveals.set(window, Effect.void);
     yield* rendererHistory.register(window.webContents, { surface: "main" });
-    installOwoWindowButtons(environment.platform);
+    installOwoWindowButtons(environment.platform, syncMacosWindowButtons);
     if (environment.platform === "darwin") {
       window.setAutoHideCursor(false);
     }
