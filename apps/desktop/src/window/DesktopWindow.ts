@@ -53,6 +53,7 @@ import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { owoVibrancyWindowOptions, owoWindowBackgroundColor } from "../owo/vibrancy.ts";
 import { installOwoWindowButtons } from "../owo/windowButtons.ts";
+import { owoOpenDevToolsOnLaunch } from "../owo/devtools.ts";
 
 const TITLEBAR_HEIGHT = 40;
 
@@ -1079,8 +1080,7 @@ export const make = Effect.gen(function* () {
       },
     );
     loadApplication();
-    // owo: dev builds keep DevTools closed unless asked (OWO_DEVTOOLS=1); cmd+opt+i still opens it
-    if (environment.isDevelopment && process.env.OWO_DEVTOOLS === "1") {
+    if (environment.isDevelopment && owoOpenDevToolsOnLaunch()) {
       window.webContents.openDevTools({ mode: "detach" });
     }
 
