@@ -259,6 +259,7 @@ import {
 } from "./ui/combobox";
 import { SidebarContent, SidebarGroup, useSidebar } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
+import { OwoSpaces } from "../owo/spaces/Spaces";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { TooltipScrollDismissArea } from "./ui/tooltip";
 import {
@@ -3802,6 +3803,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <OwoSpaces
+        scopeItems={lookupProjectScopeItems}
+        projectByScopeKey={projectGroupByScopeKey}
+        scopeKeys={projectScopeKeys}
+        onScopeKeysChange={setProjectScopeKeys}
+        listRef={sidebarContentRef}
+      />
       <SidebarChromeFooter />
     </SidebarFolderDrop>
   );
