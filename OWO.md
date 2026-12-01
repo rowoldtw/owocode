@@ -31,5 +31,9 @@ if the rebase stops on conflicts: fix them (or ask claude), `git rebase --contin
 ```sh
 vp i
 vp run dev:desktop                 # dev
-vp run dist:desktop:dmg:arm64      # unsigned dmg in release/
+set -a; source <(grep -E '^T3CODE_[A-Z_]+=' .env.example); set +a   # connect ids, or connect is off
+T3CODE_DESKTOP_VERSION=0.1.13 vp run dist:desktop:dmg:arm64        # unsigned dmg in release/
 ```
+
+skipping either env var builds something that looks fine but breaks the phone: no connect ids means
+connect is off, and no version stamps the previous release's number.

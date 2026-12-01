@@ -48,6 +48,12 @@ vp i
 (cd apps/desktop && vp test run src/app/DesktopAppIdentity.test.ts src/app/DesktopUserData.test.ts src/app/DesktopClerk.test.ts)
 vp run typecheck
 
+# t3 connect's public ids (clerk key, relay url) get baked in at build time. without them the
+# bundled server has connect off and the phone can't reach it. upstream previews use the same file.
+set -a
+# shellcheck disable=SC1091
+source <(grep -E '^T3CODE_[A-Z_]+=' .env.example)
+set +a
 # upstream bumps package.json versions after tagging, so stamp the tag's version explicitly
 T3CODE_DESKTOP_VERSION="${latest#v}" vp run dist:desktop:dmg:arm64
 dmg="$(ls -t release/owo-code-*-arm64.dmg | head -1)"
@@ -58,16 +64,10 @@ git push --quiet --force-with-lease origin owo
 git push --quiet --force origin "owo-$latest" "owo-before-$latest" 2>/dev/null || true
 
 if [[ $install -eq 1 ]]; then
-  if pgrep -f "/Applications/owo code.app/" >/dev/null; then
-    echo "quit owo code first, then install: open \"$dmg\"" >&2
-    exit 0
+  # waits for owo to quit if it's open, then swaps the app and reopens it
+  if pgrep -f "^/Applications/owo code.app/Contents/MacOS/owo code" >/dev/null; then
+    scripts/owo-install.sh --detach "$dmg"
+  else
+    scripts/owo-install.sh "$dmg"
   fi
-  mnt="$(mktemp -d)"
-  hdiutil attach -quiet -nobrowse -mountpoint "$mnt" "$dmg"
-  # old DMGs stay in release/. only reinstall one of the same upstream version (migrations).
-  rm -rf "/Applications/owo code.app"
-  cp -R "$mnt/owo code.app" /Applications/
-  hdiutil detach -quiet "$mnt"
-  xattr -dr com.apple.quarantine "/Applications/owo code.app" 2>/dev/null || true
-  echo "installed /Applications/owo code.app"
 fi
