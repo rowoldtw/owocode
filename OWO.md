@@ -5,7 +5,7 @@ personal fork of [t3 code](https://github.com/pingdotgg/t3code). unofficial, not
 ## how it's set up
 
 - `owo` branch = latest upstream **stable** tag + owo commits on top (each prefixed `owo:`)
-- remotes: `upstream` = pingdotgg/t3code (push disabled), `origin` = rowoldtw/OwO-Code (public, actions off)
+- remotes: `upstream` = pingdotgg/t3code (push disabled), `origin` = rowoldtw/owocode (public, actions off)
 - server code is never touched, so the phone app and t3 connect keep working
 - shares `~/.t3` with t3 code: same threads, settings, connect link. run one app at a time
 - keeps the `t3code://` scheme on purpose: the server only accepts the renderer from `t3code://app`
