@@ -62,6 +62,8 @@ echo "built $dmg"
 
 git tag -f "owo-$latest" HEAD >/dev/null
 git push --quiet --force-with-lease origin owo
+# the stable tag owo sits on, so `git describe` works in fresh clones of the public repo
+git push --quiet origin "refs/tags/$latest" 2>/dev/null || true
 git push --quiet --force origin "owo-$latest" "owo-before-$latest" 2>/dev/null || true
 
 if [[ $install -eq 1 ]]; then

@@ -20,7 +20,7 @@ server code is untouched, so the t3 code phone app and t3 connect keep working w
 there are no prebuilt downloads (yet). to build it yourself on a mac:
 
 ```sh
-git clone https://github.com/rowoldtw/owo-code && cd owo-code
+git clone https://github.com/rowoldtw/OwO-Code && cd OwO-Code
 curl -fsSL https://vite.plus | bash   # vite+, gives you the pinned node
 vp i
 set -a; source <(grep -E '^T3CODE_[A-Z_]+=' .env.example); set +a   # t3 connect's public ids
