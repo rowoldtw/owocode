@@ -43,3 +43,21 @@ export function applyOwoMacConfig(mac: Record<string, unknown>): void {
 export function applyOwoDmgConfig(dmg: Record<string, unknown>): void {
   dmg.icon = "icon.icns";
 }
+
+/** The haptics helper (native/owo-haptics), staged next to Apple Speech's in the mac app. */
+export const OWO_MAC_EXTRA_RESOURCES = [
+  { from: "apps/desktop/prod-resources/owo-haptics", to: "owo-haptics" },
+] as const;
+
+/** `sh` arguments that compile the haptics helper into the staged resources. */
+export function owoHapticsBuildArgs(
+  repoRoot: string,
+  stageResourcesDir: string,
+  arch: string,
+): string[] {
+  return [
+    `${repoRoot}/native/owo-haptics/build.sh`,
+    arch,
+    `${stageResourcesDir}/owo-haptics/owo-haptics`,
+  ];
+}

@@ -57,6 +57,7 @@ import {
   owoWindowBackgroundColor,
 } from "../owo/vibrancy.ts";
 import { installOwoWindowButtons } from "../owo/windowButtons.ts";
+import { installOwoHaptics } from "../owo/haptics.ts";
 import { owoOpenDevToolsOnLaunch } from "../owo/devtools.ts";
 
 const TITLEBAR_HEIGHT = 40;
@@ -531,6 +532,11 @@ export const make = Effect.gen(function* () {
     pendingMainReveals.set(window, Effect.void);
     yield* rendererHistory.register(window.webContents, { surface: "main" });
     installOwoWindowButtons(environment.platform, syncMacosWindowButtons);
+    installOwoHaptics(
+      environment.platform,
+      environment.resolveResourcePathCandidates("owo-haptics/owo-haptics"),
+      environment.dirname,
+    );
     if (environment.platform === "darwin") {
       window.setAutoHideCursor(false);
     }

@@ -89,9 +89,12 @@ html[data-owo-vibrancy] [data-slot="sidebar"] div:has(> [data-environment-identi
   display: none;
 }
 
-/* Search reads as a field even when idle. */
+/* Search reads as a field even when idle, rounded like the thread cards, with no focus ring. */
 html[data-owo-vibrancy] [data-slot="sidebar"] div:has(> svg.lucide-search) {
+  border-radius: var(--owo-row-radius);
   background-color: color-mix(in srgb, var(--sidebar-foreground) 6%, transparent);
+  --tw-ring-shadow: 0 0 #0000 !important;
+  box-shadow: none !important;
 }
 html[data-owo-vibrancy]
   [data-slot="sidebar"]
@@ -166,18 +169,37 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
   background-color: transparent !important;
 }
 
-/* Side-by-side panes: the top bar and the right panel (a sub-agent, diff, browser…) form one
-   frame of solid page color around the chat, which stays a translucent card with every corner
-   rounded. The panel's tab bar lines up with the chat's top bar, it casts a soft shadow onto the
-   chat, and a piece under its bottom-left corner curves around the chat's bottom-right. */
+/* Side-by-side panes: a solid frame (the top bars and a thin gutter) holds two translucent page
+   cards, the chat and the right panel (a sub-agent, diff, browser…). The panel's tab bar is
+   frame like the chat's top bar, and every card corner curves into the frame. The panel paints
+   its frame as background layers, so its own content stays a see-through page like the chat. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
+  --owo-gutter: 0.375rem;
+  --owo-frame: linear-gradient(var(--background), var(--background));
   z-index: 1;
   border-left-color: transparent !important;
-  background-color: var(--background) !important;
-  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
-}
-:root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
-  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.6);
+  background:
+    var(--owo-frame) top / 100% var(--workspace-topbar-height) no-repeat,
+    var(--owo-frame) left / var(--owo-gutter) 100% no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--owo-radius) - 0.5px),
+        var(--background) var(--owo-radius)
+      )
+      left var(--owo-gutter) top var(--workspace-topbar-height) / var(--owo-radius)
+      var(--owo-radius) no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--owo-radius) - 0.5px),
+        var(--background) var(--owo-radius)
+      )
+      right 0 top var(--workspace-topbar-height) / var(--owo-radius) var(--owo-radius) no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        transparent calc(var(--owo-radius) - 0.5px),
+        var(--background) var(--owo-radius)
+      )
+      left var(--owo-gutter) bottom 0 / var(--owo-radius) var(--owo-radius) no-repeat !important;
 }
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::after {
   content: "";
@@ -251,8 +273,10 @@ html[data-owo-vibrancy] [data-chat-header]::after {
   top: 100%;
   width: var(--owo-bar-radius);
   height: var(--owo-bar-radius);
-  background-color: var(--owo-bar-fill);
-  backdrop-filter: var(--owo-bar-frost);
+  /* Solid, not frosted: a backdrop-filter inside the frosted bar can only see the bar itself,
+     which made the curves render cut off and off-tint. Over the solid backing the bar's fill
+     comes out as the page color, so that's what the curves are. */
+  background-color: var(--background);
   pointer-events: none;
 }
 html[data-owo-vibrancy] [data-chat-header]::before {
@@ -484,37 +508,57 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   color: var(--muted-foreground);
 }
 
-/* Spaces (owo/spaces): an Arc-style switcher at the bottom of the sidebar, one icon per project
-   plus "All". Swiping sideways over the thread list steps through them; the list slides in from
-   the side it came from. */
-[data-owo-spaces] {
+/* Spaces (owo/spaces): swiping sideways over the thread list moves between projects. The list
+   leans with the fingers, a pill above the footer names the space being swiped towards and fills
+   as the swipe nears the switch point, and the new list slides in from that side. */
+[data-owo-spaces-anchor] {
+  position: relative;
+  height: 0;
+}
+[data-owo-space-pill] {
+  --owo-space-fill: color-mix(in srgb, var(--sidebar-foreground) 10%, transparent);
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  z-index: 5;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem;
-  padding: 0.375rem 0.5rem 0.125rem;
-}
-[data-owo-space] {
-  display: grid;
-  place-items: center;
-  width: 1.625rem;
-  height: 1.625rem;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.3125rem 0.625rem;
   border-radius: 999px;
-  color: var(--sidebar-muted-foreground);
-  opacity: 0.7;
-  transition:
-    opacity 120ms var(--owo-ease),
-    background-color 120ms var(--owo-ease);
-}
-[data-owo-space]:hover {
-  opacity: 1;
-  background-color: color-mix(in srgb, var(--sidebar-foreground) 8%, transparent);
-}
-[data-owo-space][aria-current="true"] {
-  opacity: 1;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--sidebar-foreground);
-  background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+  background:
+    linear-gradient(var(--owo-space-fill), var(--owo-space-fill)) left /
+      calc(var(--owo-space-progress, 0) * 100%) 100% no-repeat,
+    color-mix(in srgb, var(--background) 94%, transparent);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.14);
+  pointer-events: none;
+  translate: -50% 0;
+  transition:
+    opacity 160ms var(--owo-ease),
+    translate 160ms var(--owo-ease);
+}
+[data-owo-space-pill="hidden"] {
+  opacity: 0;
+  translate: -50% 0.375rem;
+}
+[data-owo-space-pill="toward"] {
+  opacity: calc(0.6 + var(--owo-space-progress, 0) * 0.4);
+}
+[data-owo-space-pill="arrived"] {
+  --owo-space-progress: 1;
+}
+[data-slot="sidebar"] [data-sidebar="content"] {
+  translate: var(--owo-space-lean, 0px) 0;
+  opacity: calc(1 - var(--owo-space-progress, 0) * 0.3);
+}
+[data-slot="sidebar"] [data-sidebar="content"][data-owo-space-settling] {
+  transition:
+    translate 220ms var(--owo-ease),
+    opacity 220ms var(--owo-ease);
 }
 @keyframes owo-space-in-next {
   from {
@@ -538,4 +582,84 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   [data-owo-space-enter] {
     animation: none;
   }
+}
+
+/* The new-thread composer's context row ("Full access") sits on a 40% frosted strip, invisible
+   over stock's solid page but a separate band over a translucent one. Keep its blur, drop the
+   tint, so it reads as part of the page again. */
+html[data-owo-vibrancy] [data-slot="composer-context-strip"] {
+  background-color: transparent !important;
+}
+
+/* Text sits optically high in its line box; nudge the sidebar's top row to line up with the
+   traffic lights. */
+html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region {
+  padding-top: 0.25rem;
+}
+
+/* The terminal drawer joins the frame like the side panel: solid page color, no hairline, and
+   curves at its top corners so the chat page's bottom corners round into it. */
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
+  overflow: visible;
+  border-top-color: transparent !important;
+  background-color: var(--background) !important;
+}
+html[data-owo-vibrancy] [data-thread-terminal-drawer]::before,
+html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--owo-radius));
+  width: var(--owo-radius);
+  height: var(--owo-radius);
+  background-color: var(--background);
+  pointer-events: none;
+}
+html[data-owo-vibrancy] [data-thread-terminal-drawer]::before {
+  left: 0;
+  mask-image: radial-gradient(
+    circle at 100% 0,
+    transparent calc(var(--owo-radius) - 0.5px),
+    #000 var(--owo-radius)
+  );
+}
+html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
+  right: 0;
+  mask-image: radial-gradient(
+    circle at 0 0,
+    transparent calc(var(--owo-radius) - 0.5px),
+    #000 var(--owo-radius)
+  );
+}
+
+/* Settings → Labs → OwO. "Rounded frame" off: square edges, no curves, no depth, plain
+   dividers. "Window transparency" off: solid sidebar and pages over the glass. */
+html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::before,
+html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::after,
+html[data-owo-vibrancy][data-owo-flat] [data-workspace-area="panel"]::after,
+html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::before,
+html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::after {
+  display: none;
+}
+html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-owo-vibrancy][data-owo-flat] [data-chat-header] + * :has(> .messages-timeline-scroll) {
+  --owo-corner: 0px;
+}
+html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
+  --owo-radius: 0px;
+  --owo-gutter: 0px;
+  border-left-color: var(--border) !important;
+}
+html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
+  border-top-color: var(--border) !important;
+}
+html[data-owo-vibrancy][data-owo-flat] [data-sidebar-row][aria-current="page"],
+html[data-owo-vibrancy][data-owo-flat] [data-owo-subagent][aria-current="page"] {
+  box-shadow: none;
+}
+html[data-owo-vibrancy][data-owo-opaque] {
+  --owo-sidebar-tint: 100%;
+  --owo-card-tint: 100%;
 }

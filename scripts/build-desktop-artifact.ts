@@ -34,6 +34,8 @@ import {
   applyOwoDmgConfig,
   applyOwoMacConfig,
   stageOwoMacIconComposerProject,
+  OWO_MAC_EXTRA_RESOURCES,
+  owoHapticsBuildArgs,
 } from "./lib/owo-build.ts";
 import {
   BRAND_ASSET_PATHS,
@@ -2857,6 +2859,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "linux" ? LINUX_CAPTURE_EXTRA_RESOURCES : []),
       ...(platform === "linux" ? LINUX_BROWSER_SECRET_EXTRA_RESOURCES : []),
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
+      ...(platform === "mac" ? OWO_MAC_EXTRA_RESOURCES : []),
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
@@ -3903,6 +3906,14 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     arch: options.arch,
     verbose: options.verbose,
   });
+  if (options.platform === "mac") {
+    yield* runCommand(
+      ChildProcess.make("sh", owoHapticsBuildArgs(repoRoot, stageResourcesDir, options.arch), {
+        cwd: repoRoot,
+      }),
+      { label: "build OwO haptics helper", verbose: options.verbose },
+    );
+  }
 
   yield* assertPlatformBuildResources(
     options.platform,

@@ -12,6 +12,36 @@ export function OwoSettingsSection() {
     <SettingsSection id="owo" title="OwO">
       <SettingsRow
         devicePreference
+        title={gt("Rounded frame")}
+        description={gt(
+          "Curve the chat, side panel and terminal into the sidebar, top bars and each other, with soft depth. Off gives square edges and plain dividers.",
+        )}
+        control={
+          <Switch
+            checked={settings.roundedFrame}
+            onCheckedChange={(checked) => updateOwoSettings({ roundedFrame: Boolean(checked) })}
+            aria-label={gt("Rounded frame")}
+          />
+        }
+      />
+      <SettingsRow
+        devicePreference
+        title={gt("Window transparency")}
+        description={gt(
+          "Let the desktop show through the sidebar and pages as frosted glass (macOS). Off makes them solid.",
+        )}
+        control={
+          <Switch
+            checked={settings.windowTransparency}
+            onCheckedChange={(checked) =>
+              updateOwoSettings({ windowTransparency: Boolean(checked) })
+            }
+            aria-label={gt("Window transparency")}
+          />
+        }
+      />
+      <SettingsRow
+        devicePreference
         title={gt("Auto-hide chat top bar")}
         description={gt(
           "Keep the chat's top bar out of the way until you move the pointer to the top of the chat.",

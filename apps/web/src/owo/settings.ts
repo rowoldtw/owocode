@@ -5,10 +5,18 @@ import { useSyncExternalStore } from "react";
 export interface OwoSettings {
   /** Hide the chat's top bar until the pointer reaches the top of the chat. */
   readonly autoHideChatHeader: boolean;
+  /** Curve the chat and panels into the sidebar, bars and each other, with soft depth. */
+  readonly roundedFrame: boolean;
+  /** Let the window's glass show through the sidebar and pages (macOS). */
+  readonly windowTransparency: boolean;
 }
 
 const STORAGE_KEY = "owo:settings:v1";
-const DEFAULTS: OwoSettings = { autoHideChatHeader: false };
+const DEFAULTS: OwoSettings = {
+  autoHideChatHeader: false,
+  roundedFrame: true,
+  windowTransparency: true,
+};
 
 let current: OwoSettings = load();
 const listeners = new Set<() => void>();
@@ -22,10 +30,16 @@ function load(): OwoSettings {
   }
 }
 
-function applyToDocument(settings: OwoSettings) {
+function setFlag(name: string, on: boolean) {
   const root = document.documentElement;
-  if (settings.autoHideChatHeader) root.dataset.owoAutohideHeader = "";
-  else delete root.dataset.owoAutohideHeader;
+  if (on) root.dataset[name] = "";
+  else delete root.dataset[name];
+}
+
+function applyToDocument(settings: OwoSettings) {
+  setFlag("owoAutohideHeader", settings.autoHideChatHeader);
+  setFlag("owoFlat", !settings.roundedFrame);
+  setFlag("owoOpaque", !settings.windowTransparency);
 }
 
 export function startOwoSettings(): void {
