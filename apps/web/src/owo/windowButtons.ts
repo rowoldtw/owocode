@@ -1,6 +1,8 @@
 // owo: the traffic lights travel with the sidebar. They show while the sidebar is uncovered and
 // hide the moment the gliding page reaches them, so the page never slides under them.
 
+import { panelAnimationMs } from "./panelAnimation";
+
 interface OwoBridge {
   readonly setWindowButtonsVisible: (visible: boolean) => void;
 }
@@ -11,15 +13,6 @@ const TRANSITION_SLACK_MS = 150;
 // Only the sidebar's own state changes can move the page edge; ignore every other data-state
 // (menus, tooltips, collapsibles) so idle UI never starts a frame loop.
 const SIDEBAR_STATE_TARGETS = '[data-slot="sidebar"], [data-slot="sidebar-wrapper"]';
-
-function panelAnimationMs(): number {
-  const host = document.querySelector<HTMLElement>("[data-panel-animations]");
-  if (host?.dataset.panelAnimations !== "true") return 0;
-  const ms = Number.parseFloat(
-    getComputedStyle(host).getPropertyValue("--panel-animation-duration"),
-  );
-  return Number.isFinite(ms) ? ms : 0;
-}
 
 export function startOwoWindowButtons(): void {
   const bridge = (window as { owoBridge?: OwoBridge }).owoBridge;

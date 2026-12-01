@@ -3054,7 +3054,11 @@ const assertPlatformBuildResources = Effect.fn("assertPlatformBuildResources")(f
 ) {
   if (platform === "mac") {
     yield* stageMacIcons(stageResourcesDir, iconAssets.macIconPng, verbose);
-    yield* stageOwoMacIconComposerProject(yield* RepoRoot, stageResourcesDir);
+    yield* stageOwoMacIconComposerProject(
+      yield* RepoRoot,
+      stageResourcesDir,
+      iconAssets.macIconPng,
+    );
     return;
   }
 

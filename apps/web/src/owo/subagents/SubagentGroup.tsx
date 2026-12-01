@@ -1,12 +1,16 @@
-// owo: a thread's sub-agents, nested under its sidebar row like a Dia tab group.
-import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+// owo: a thread's sub-agents as condensed thread cards, indented under its sidebar row. The row
+// and its sub-agents share one soft background, like a Dia tab group (owo.css).
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { RuntimeSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
+import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
+import * as DateTime from "effect/DateTime";
 import { useGT } from "gt-react";
-import { CheckIcon, ChevronRightIcon, CircleAlertIcon, CircleDotIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, CircleDotIcon, CircleSlashIcon } from "lucide-react";
 import { useEffect, type MouseEvent } from "react";
 
+import { AgentElapsed } from "../../components/chat/AgentElapsed";
 import { Spinner } from "../../components/ui/spinner";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
 import { openSideThread } from "../../lib/sideChatPane";
@@ -14,11 +18,11 @@ import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPane
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { threadFamilies } from "../../state/threads";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { setSubagentGroupOpen, useSubagentGroupChoice } from "./groupState";
 import { useSubagentsOf } from "./subagentIndex";
 import { subagentState, type SubagentState } from "./subagentState";
 
 type Shell = OrchestrationV2ThreadShell;
+
 export function OwoSubagentGroup(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -35,20 +39,17 @@ export function OwoSubagentGroup(props: {
     return threadFamilies.mount(appAtomRegistry, environmentId, threadId);
   }, [environmentId, threadId, parentActive]);
   if (subagents.length === 0) return null;
-  return <SubagentList {...props} subagents={subagents} />;
+  return <SubagentCards {...props} subagents={subagents} />;
 }
 
-function SubagentList(props: {
+function SubagentCards(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
-  readonly parentActive: boolean;
   readonly subagents: ReadonlyArray<Shell>;
 }) {
   const gt = useGT();
   const navigate = useNavigate();
   const parentRef = scopeThreadRef(props.environmentId, props.threadId);
-  const groupKey = scopedThreadKey(parentRef);
-  const choice = useSubagentGroupChoice(groupKey);
   const routeTarget = useThreadRouteTarget();
   const routeThreadId =
     routeTarget?.kind === "server" && routeTarget.threadRef.environmentId === props.environmentId
@@ -61,22 +62,6 @@ function SubagentList(props: {
     return surfaceId?.startsWith("thread:") ? surfaceId.slice("thread:".length) : null;
   });
   const openThreadId = routeThreadId === props.threadId ? panelThreadId : routeThreadId;
-
-  const states = props.subagents.map(subagentState);
-  const working = states.filter((state) => state === "working").length;
-  const needsYou = states.filter((state) => state === "needs-you").length;
-  const open =
-    choice === undefined ? props.parentActive || working + needsYou > 0 : choice === "open";
-
-  const summary = [
-    props.subagents.length === 1
-      ? gt("1 agent")
-      : gt("{count} agents", { count: props.subagents.length }),
-    working > 0 ? gt("{count} working", { count: working }) : null,
-    needsYou > 0 ? gt("{count} need you", { count: needsYou }) : null,
-  ]
-    .filter((part) => part !== null)
-    .join(" · ");
 
   const openSubagent = (event: MouseEvent, threadId: ThreadId) => {
     openSideThread({
@@ -91,43 +76,72 @@ function SubagentList(props: {
     });
   };
 
+  const stateLabel: Record<SubagentState, string> = {
+    working: gt("Working"),
+    "needs-you": gt("Needs you"),
+    failed: gt("Failed"),
+    stopped: gt("Stopped"),
+    done: gt("Done"),
+  };
+
   return (
-    // Keep pointer presses here from starting a drag of the parent row.
-    <div
+    <ul
       data-owo-subagent-group=""
-      data-open={open ? "true" : "false"}
+      aria-label={gt("Sub-agents")}
+      // Keep presses here from starting a drag of the parent row.
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <button
-        type="button"
-        data-owo-subagent-toggle=""
-        aria-expanded={open}
-        onClick={() => setSubagentGroupOpen(groupKey, !open)}
-      >
-        <ChevronRightIcon aria-hidden className="size-3 shrink-0" />
-        <span className="truncate">{summary}</span>
-      </button>
-      {open ? (
-        <ul data-owo-subagent-list="">
-          {props.subagents.map((subagent, index) => (
-            <li key={subagent.id}>
-              <button
-                type="button"
-                data-owo-subagent=""
-                data-state={states[index]}
-                aria-current={subagent.id === openThreadId ? "page" : undefined}
-                onClick={(event) => openSubagent(event, subagent.id)}
-              >
-                <SubagentStateIcon state={states[index] ?? "done"} />
-                <span className="truncate">
-                  {formatSubagentDisplayTitle(subagent.title) || gt("Sub-agent")}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+      {props.subagents.map((subagent) => {
+        const state = subagentState(subagent);
+        return (
+          <li key={subagent.id}>
+            <button
+              type="button"
+              data-owo-subagent=""
+              data-state={state}
+              aria-current={subagent.id === openThreadId ? "page" : undefined}
+              onClick={(event) => openSubagent(event, subagent.id)}
+            >
+              <span data-owo-subagent-title="">
+                {formatSubagentDisplayTitle(subagent.title) || gt("Sub-agent")}
+              </span>
+              <span data-owo-subagent-meta="">
+                <SubagentStateIcon state={state} />
+                <span>{stateLabel[state]}</span>
+                <SubagentElapsed subagent={subagent} state={state} />
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const ELAPSED_STATUS: Record<SubagentState, RuntimeSubagentStatus> = {
+  working: "running",
+  "needs-you": "waiting",
+  failed: "failed",
+  stopped: "cancelled",
+  done: "completed",
+};
+
+function SubagentElapsed(props: { readonly subagent: Shell; readonly state: SubagentState }) {
+  const { latestRunStartedAt, latestRunCompletedAt } = props.subagent;
+  if (latestRunStartedAt == null) return null;
+  return (
+    <>
+      <span aria-hidden>·</span>
+      <AgentElapsed
+        compact
+        agent={{
+          status: ELAPSED_STATUS[props.state],
+          startedAt: DateTime.formatIso(latestRunStartedAt),
+          completedAt:
+            latestRunCompletedAt == null ? null : DateTime.formatIso(latestRunCompletedAt),
+        }}
+      />
+    </>
   );
 }
 
@@ -140,6 +154,7 @@ function SubagentStateIcon(props: { readonly state: SubagentState }) {
     case "failed":
       return <CircleAlertIcon aria-hidden className="size-3 shrink-0" />;
     case "stopped":
+      return <CircleSlashIcon aria-hidden className="size-3 shrink-0" />;
     case "done":
       return <CheckIcon aria-hidden className="size-3 shrink-0" />;
   }

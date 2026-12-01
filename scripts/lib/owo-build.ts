@@ -14,11 +14,16 @@ const STAGED_ICON_COMPOSER_PROJECT = "icon.icon";
  * stageMacIcons still writes stays the DMG volume icon.
  */
 export const stageOwoMacIconComposerProject = Effect.fn("owo.stageMacIconComposerProject")(
-  function* (repoRoot: string, stageResourcesDir: string) {
+  function* (repoRoot: string, stageResourcesDir: string, macIconPng: string) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    // Nightly builds get the nightly project, everything else the stable one.
+    const project =
+      macIconPng === BRAND_ASSET_PATHS.nightlyMacIconPng
+        ? BRAND_ASSET_PATHS.nightlyIconComposerProject
+        : BRAND_ASSET_PATHS.productionIconComposerProject;
     yield* fs.copy(
-      path.join(repoRoot, BRAND_ASSET_PATHS.productionIconComposerProject),
+      path.join(repoRoot, project),
       path.join(stageResourcesDir, STAGED_ICON_COMPOSER_PROJECT),
       { overwrite: true },
     );

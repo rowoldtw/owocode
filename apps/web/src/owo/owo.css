@@ -25,24 +25,6 @@
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.5), 0 0 16px rgb(0 0 0 / 0.35);
 }
 
-/* Set by owo/composerUnderlay.ts on the message list's container. Not inherited, so updating
-   them never restyles the messages inside. */
-@property --owo-composer-left {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --owo-composer-width {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --owo-composer-cover {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
 /* ── Window ─────────────────────────────────────────────────────────────────────────────── */
 
 /* Let the native material through everything behind the sidebar and page. */
@@ -68,18 +50,29 @@ html[data-owo-vibrancy] [data-slot="sidebar-inner"] {
     var(--sidebar) var(--owo-sidebar-tint),
     transparent
   ) !important;
-  transition: opacity var(--panel-animation-duration, 0ms) var(--owo-ease);
 }
 html[data-owo-vibrancy] [data-slot="sidebar-container"] {
   border-color: transparent !important;
 }
 /* One piece: the sidebar never slides under the window controls. It stays anchored to the
-   window and the page glides over it, while its contents fade as they're covered. */
+   window and the page glides over it. The page is translucent, so the sidebar is clipped at the
+   page's moving edge (same duration and curve) rather than showing through it. */
 html[data-owo-vibrancy] [data-slot="sidebar"][data-side="left"] [data-slot="sidebar-container"] {
   left: 0 !important;
+  clip-path: inset(0 0 0 0);
 }
-html[data-owo-vibrancy] [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-inner"] {
-  opacity: 0;
+html[data-owo-vibrancy]
+  [data-panel-animations="true"]
+  [data-slot="sidebar"]
+  [data-slot="sidebar-container"] {
+  transition:
+    clip-path var(--panel-animation-duration) var(--owo-ease),
+    width var(--panel-animation-duration) var(--owo-ease);
+}
+html[data-owo-vibrancy]
+  [data-slot="sidebar"][data-side="left"][data-state="collapsed"]
+  [data-slot="sidebar-container"] {
+  clip-path: inset(0 100% 0 0);
 }
 /* No resize line on its edge. */
 html[data-owo-vibrancy] [data-slot="sidebar-rail"]::after {
@@ -228,12 +221,17 @@ html[data-owo-vibrancy] [data-chat-header] + * :has(> .messages-timeline-scroll)
     left top,
     right top;
   mask-repeat: no-repeat;
-  /* The composer frosts what's behind it with backdrop-filter, which only hides it over an
-     opaque backdrop. Paint the page color under the composer card (owo/composerUnderlay.ts). */
-  background-image: linear-gradient(var(--background), var(--background));
-  background-repeat: no-repeat;
-  background-size: var(--owo-composer-width) var(--owo-composer-cover);
-  background-position: var(--owo-composer-left) 100%;
+}
+/* The composer frosts what's behind it with backdrop-filter, which only hides it over an opaque
+   backdrop. owo/composerUnderlay.ts sizes this patch to the composer card; it sits under the
+   messages, so only the card ever covers it. */
+html[data-owo-vibrancy] [data-owo-composer-underlay] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  background-color: var(--background);
+  pointer-events: none;
 }
 html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
   padding-top: calc(var(--workspace-topbar-height) + 1.25rem);
@@ -271,72 +269,80 @@ html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll::-webki
   scale: 0.97;
 }
 
-/* Sub-agent groups (owo/subagents): a thread's sub-agents nest under its sidebar row like a
-   Dia tab group, on a guide line from the parent's icon column. */
+/* Sub-agent groups (owo/subagents): a thread's sub-agents sit under its row as condensed,
+   indented thread cards, and the row and its sub-agents share one soft background, like a Dia
+   tab group. */
+[data-thread-item]:has(> [data-owo-subagent-group]) {
+  margin-block: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 0.625rem;
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 5%, transparent);
+}
 [data-owo-subagent-group] {
-  margin: 0.125rem 0 0.25rem 0.875rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
-}
-[data-owo-subagent-toggle] {
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 1.375rem;
-  max-width: 100%;
-  padding: 0 0.375rem;
-  border-radius: 0.375rem;
-  font-size: 0.71875rem;
-  color: var(--sidebar-muted-foreground);
-}
-[data-owo-subagent-toggle]:hover {
-  color: var(--sidebar-foreground);
-}
-[data-owo-subagent-toggle] > svg {
-  transition: rotate var(--panel-animation-duration, 0ms) var(--owo-ease);
-}
-[data-owo-subagent-group][data-open="true"] [data-owo-subagent-toggle] > svg {
-  rotate: 90deg;
+  flex-direction: column;
+  gap: 0.1875rem;
+  margin: 0.1875rem 0 0 0.75rem;
 }
 [data-owo-subagent] {
   display: flex;
-  align-items: center;
-  gap: 0.375rem;
+  flex-direction: column;
+  gap: 0.0625rem;
   width: 100%;
-  height: 1.625rem;
-  padding: 0 0.5rem;
+  padding: 0.3125rem 0.625rem;
   border-radius: 0.375rem;
-  font-size: 0.78125rem;
   text-align: start;
   color: var(--sidebar-foreground);
-}
-[data-owo-subagent] > span {
-  min-width: 0;
-  flex: 1;
-  text-overflow: clip;
-  mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+  background-color: color-mix(in srgb, var(--background) 22%, transparent);
 }
 [data-owo-subagent]:hover {
-  background-color: var(
-    --sidebar-row-hover,
-    color-mix(in srgb, var(--sidebar-foreground) 6%, transparent)
-  );
+  background-color: color-mix(in srgb, var(--background) 42%, transparent);
 }
 [data-owo-subagent][aria-current="page"] {
   background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
-[data-owo-subagent][data-state="done"],
-[data-owo-subagent][data-state="stopped"] {
+[data-owo-subagent-title] {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+}
+[data-owo-subagent-meta] {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  font-size: 0.6875rem;
   color: var(--sidebar-muted-foreground);
 }
-[data-owo-subagent][data-state="done"] > svg,
-[data-owo-subagent][data-state="stopped"] > svg {
-  opacity: 0.6;
+[data-owo-subagent][data-state="done"] [data-owo-subagent-title],
+[data-owo-subagent][data-state="stopped"] [data-owo-subagent-title] {
+  color: var(--sidebar-muted-foreground);
 }
-[data-owo-subagent][data-state="needs-you"] > svg {
+[data-owo-subagent][data-state="needs-you"] [data-owo-subagent-meta] > svg {
   color: var(--warning, #d97706);
 }
-[data-owo-subagent][data-state="failed"] > svg {
+[data-owo-subagent][data-state="failed"] [data-owo-subagent-meta] > svg {
   color: var(--destructive, #dc2626);
+}
+
+/* The chat lane eases aside when the thread details card opens or closes. ChatCanvas sets these
+   insets; registering them as lengths makes them animatable. owo/detailsMotion.ts sets the flag
+   only around a toggle, so window resizes still move the lane instantly. */
+@property --chat-lane-inset-start {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --chat-lane-inset-end {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+[data-chat-canvas][data-owo-details-moving] {
+  transition:
+    --chat-lane-inset-start var(--panel-animation-duration) var(--owo-ease),
+    --chat-lane-inset-end var(--panel-animation-duration) var(--owo-ease);
 }

@@ -1,8 +1,9 @@
 // @effect-diagnostics globalTimers:off -- A plain DOM poll that re-finds the composer across routes, outside any Effect fiber.
 // owo: the composer frosts the messages behind it with backdrop-filter, which only hides them
 // when the backdrop is opaque. Under vibrancy the page is translucent, so Chromium leaves a
-// crisp copy showing through. Paint the page color behind the messages exactly under the
-// composer card (owo.css reads these vars) so it frosts a solid backdrop, like stock.
+// crisp copy showing through. A patch of the page color in the composer card's exact shape sits
+// under the messages (owo.css styles [data-owo-composer-underlay]), so the card frosts a solid
+// backdrop like stock and nothing outside the card changes.
 
 import { observeResize } from "../lib/observeResize";
 
@@ -11,14 +12,19 @@ const REATTACH_INTERVAL_MS = 500;
 export function startOwoComposerUnderlay(): void {
   let shell: HTMLElement | null = null;
   let host: HTMLElement | null = null;
+  const patch = document.createElement("div");
+  patch.dataset.owoComposerUnderlay = "";
+  patch.setAttribute("aria-hidden", "true");
 
   const update = () => {
     if (shell === null || host === null || !shell.isConnected || !host.isConnected) return;
     const card = shell.getBoundingClientRect();
     const box = host.getBoundingClientRect();
-    host.style.setProperty("--owo-composer-left", `${card.left - box.left}px`);
-    host.style.setProperty("--owo-composer-width", `${card.width}px`);
-    host.style.setProperty("--owo-composer-cover", `${Math.max(0, box.bottom - card.top)}px`);
+    // The frosted surface is the shell's ::before; match its rounded corners.
+    patch.style.borderRadius = getComputedStyle(shell, "::before").borderTopLeftRadius;
+    patch.style.transform = `translate(${card.left - box.left}px, ${card.top - box.top}px)`;
+    patch.style.width = `${card.width}px`;
+    patch.style.height = `${card.height}px`;
   };
   let stopObserving: (() => void) | null = null;
 
@@ -26,12 +32,17 @@ export function startOwoComposerUnderlay(): void {
     const nextShell = document.querySelector<HTMLElement>('[data-slot="composer-shell"]');
     const nextHost =
       document.querySelector<HTMLElement>(".messages-timeline-scroll")?.parentElement ?? null;
-    if (nextShell === shell && nextHost === host) return;
+    if (nextShell === shell && nextHost === host && patch.parentElement === host) return;
     stopObserving?.();
     stopObserving = null;
     shell = nextShell;
     host = nextHost;
-    if (shell === null || host === null) return;
+    if (shell === null || host === null) {
+      patch.remove();
+      return;
+    }
+    // Appended last so React's own children keep their positions; z-index puts it underneath.
+    host.append(patch);
     stopObserving = observeResize([shell, host], update);
     update();
   };

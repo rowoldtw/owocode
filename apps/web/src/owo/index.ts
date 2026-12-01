@@ -4,6 +4,7 @@ import "./owo.css";
 import { isElectron } from "../env";
 import { isMacPlatform } from "../lib/utils";
 import { startOwoComposerUnderlay } from "./composerUnderlay";
+import { startOwoDetailsMotion } from "./detailsMotion";
 import { startOwoWindowButtons } from "./windowButtons";
 
 // The desktop window draws native vibrancy on macOS (apps/desktop/src/owo/vibrancy.ts).
@@ -13,3 +14,6 @@ if (typeof document !== "undefined" && isElectron && isMacPlatform(navigator.pla
   startOwoWindowButtons();
   startOwoComposerUnderlay();
 }
+
+// Everywhere (web too): the chat lane eases aside when the thread details card opens.
+if (typeof document !== "undefined") startOwoDetailsMotion();

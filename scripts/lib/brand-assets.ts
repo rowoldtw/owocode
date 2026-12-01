@@ -1,9 +1,10 @@
+// owo: every channel uses OwO's icons (assets/owo: stable at the root, dev and nightly in their
+// folders); upstream's assets/dev, assets/nightly and assets/prod are untouched.
 export const BRAND_ASSET_PATHS = {
-  developmentIconComposerProject: "assets/dev/app-icon.icon",
-  developmentIosIconPng: "assets/dev/blueprint-ios-1024.png",
-  developmentUniversalIconPng: "assets/dev/blueprint-universal-1024.png",
+  developmentIconComposerProject: "assets/owo/dev/app-icon.icon",
+  developmentIosIconPng: "assets/owo/dev/owo-dev-ios-1024.png",
+  developmentUniversalIconPng: "assets/owo/dev/owo-dev-universal-1024.png",
 
-  // owo: production builds use the OwO icon (assets/owo); upstream's assets/prod is untouched
   productionIconComposerProject: "assets/owo/app-icon.icon",
   productionIosIconPng: "assets/owo/owo-ios-1024.png",
   productionMacIconPng: "assets/owo/owo-macos-1024.png",
@@ -16,26 +17,26 @@ export const BRAND_ASSET_PATHS = {
   productionWebIcon192Png: "assets/owo/owo-web-icon-192x192.png",
   productionWebIcon512Png: "assets/owo/owo-web-icon-512x512.png",
 
-  nightlyIconComposerProject: "assets/nightly/app-icon.icon",
-  nightlyIosIconPng: "assets/nightly/nightly-ios-1024.png",
-  nightlyMacIconPng: "assets/nightly/nightly-macos-1024.png",
-  nightlyLinuxIconPng: "assets/nightly/nightly-universal-1024.png",
-  nightlyWindowsIconIco: "assets/nightly/nightly-windows.ico",
-  nightlyWebFaviconIco: "assets/nightly/nightly-web-favicon.ico",
-  nightlyWebFavicon16Png: "assets/nightly/nightly-web-favicon-16x16.png",
-  nightlyWebFavicon32Png: "assets/nightly/nightly-web-favicon-32x32.png",
-  nightlyWebAppleTouchIconPng: "assets/nightly/nightly-web-apple-touch-180.png",
-  nightlyWebIcon192Png: "assets/nightly/nightly-web-icon-192x192.png",
-  nightlyWebIcon512Png: "assets/nightly/nightly-web-icon-512x512.png",
+  nightlyIconComposerProject: "assets/owo/nightly/app-icon.icon",
+  nightlyIosIconPng: "assets/owo/nightly/owo-nightly-ios-1024.png",
+  nightlyMacIconPng: "assets/owo/nightly/owo-nightly-macos-1024.png",
+  nightlyLinuxIconPng: "assets/owo/nightly/owo-nightly-universal-1024.png",
+  nightlyWindowsIconIco: "assets/owo/nightly/owo-nightly-windows.ico",
+  nightlyWebFaviconIco: "assets/owo/nightly/owo-nightly-web-favicon.ico",
+  nightlyWebFavicon16Png: "assets/owo/nightly/owo-nightly-web-favicon-16x16.png",
+  nightlyWebFavicon32Png: "assets/owo/nightly/owo-nightly-web-favicon-32x32.png",
+  nightlyWebAppleTouchIconPng: "assets/owo/nightly/owo-nightly-web-apple-touch-180.png",
+  nightlyWebIcon192Png: "assets/owo/nightly/owo-nightly-web-icon-192x192.png",
+  nightlyWebIcon512Png: "assets/owo/nightly/owo-nightly-web-icon-512x512.png",
 
-  developmentDesktopIconPng: "assets/dev/blueprint-macos-1024.png",
-  developmentWindowsIconIco: "assets/dev/blueprint-windows.ico",
-  developmentWebFaviconIco: "assets/dev/blueprint-web-favicon.ico",
-  developmentWebFavicon16Png: "assets/dev/blueprint-web-favicon-16x16.png",
-  developmentWebFavicon32Png: "assets/dev/blueprint-web-favicon-32x32.png",
-  developmentWebAppleTouchIconPng: "assets/dev/blueprint-web-apple-touch-180.png",
-  developmentWebIcon192Png: "assets/dev/blueprint-web-icon-192x192.png",
-  developmentWebIcon512Png: "assets/dev/blueprint-web-icon-512x512.png",
+  developmentDesktopIconPng: "assets/owo/dev/owo-dev-macos-1024.png",
+  developmentWindowsIconIco: "assets/owo/dev/owo-dev-windows.ico",
+  developmentWebFaviconIco: "assets/owo/dev/owo-dev-web-favicon.ico",
+  developmentWebFavicon16Png: "assets/owo/dev/owo-dev-web-favicon-16x16.png",
+  developmentWebFavicon32Png: "assets/owo/dev/owo-dev-web-favicon-32x32.png",
+  developmentWebAppleTouchIconPng: "assets/owo/dev/owo-dev-web-apple-touch-180.png",
+  developmentWebIcon192Png: "assets/owo/dev/owo-dev-web-icon-192x192.png",
+  developmentWebIcon512Png: "assets/owo/dev/owo-dev-web-icon-512x512.png",
 } as const;
 
 export type WebAssetBrand = "development" | "nightly" | "production";
