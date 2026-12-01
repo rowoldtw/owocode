@@ -11,12 +11,21 @@
  * restyle the whole document whenever any data-state anywhere changes.
  */
 
+/* Registered as a color so the terminal, which reads it to paint its own background, gets a
+   resolved color rather than an unresolved color-mix(). */
+@property --owo-frame-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: white;
+}
+
 :root {
   --owo-sidebar-tint: 0%;
   /* the page is vibrant too, just less than the sidebar */
   --owo-card-tint: 74%;
-  /* the frame around the chat card: its top bar and the side panel */
-  --owo-frame-tint: 86%;
+  /* the frame around the chat card: top bar, side panel and terminal. Solid, so the terminal
+     (which can't be see-through) matches, and a touch brighter than the page to stand apart. */
+  --owo-frame-color: color-mix(in srgb, var(--background), white 55%);
   --owo-radius: 18px;
   --owo-scrollbar-width: 12px;
   --owo-toggle-inset: 0.75rem;
@@ -25,6 +34,7 @@
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.18), 0 0 14px rgb(0 0 0 / 0.12);
 }
 :root.dark {
+  --owo-frame-color: color-mix(in srgb, var(--background), white 7%);
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.5), 0 0 16px rgb(0 0 0 / 0.35);
 }
 
@@ -181,11 +191,7 @@ html[data-owo-vibrancy]
   [data-workspace-area="panel"][data-workspace-area] {
   z-index: 1;
   border-left-color: transparent !important;
-  background-color: color-mix(
-    in srgb,
-    var(--background) var(--owo-frame-tint),
-    transparent
-  ) !important;
+  background-color: var(--owo-frame-color) !important;
 }
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::after {
   content: "";
@@ -221,7 +227,7 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
   --owo-corner: var(--owo-radius);
   --owo-corner-br: 0px;
   --owo-card: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
-  --owo-frame: color-mix(in srgb, var(--background) var(--owo-frame-tint), transparent);
+  --owo-frame: var(--owo-frame-color);
   overflow-y: hidden;
   background:
     linear-gradient(var(--owo-frame), var(--owo-frame)) top / 100% var(--owo-bar-h) no-repeat,
@@ -676,9 +682,13 @@ html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region {
 /* It joins the frame: solid page color, no hairline, and curves where the chat's bottom corners
    round into it. The curves hang off the wrapper whose top is the moving edge, so they travel with
    the slide; the wrapper stays mounted at zero height once closed, so they go when the close ends. */
-html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
+/* (The attribute is doubled to outrank the rule that clears inner page backgrounds.) */
+html[data-owo-vibrancy]
+  [data-slot="sidebar-inset"]
+  [data-thread-terminal-drawer][data-thread-terminal-drawer] {
+  --terminal-background: var(--owo-frame-color);
   border-top-color: transparent !important;
-  background-color: var(--background) !important;
+  background-color: var(--owo-frame-color) !important;
 }
 html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"]) {
   position: relative;
@@ -691,7 +701,7 @@ html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"])::after {
   top: calc(-1 * var(--owo-radius));
   width: var(--owo-radius);
   height: var(--owo-radius);
-  background-color: var(--background);
+  background-color: var(--owo-frame-color);
   pointer-events: none;
 }
 html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"])::before {
@@ -737,8 +747,7 @@ html[data-owo-autohide-panels]
   overflow: clip;
   border-start-start-radius: var(--owo-radius);
   border-end-start-radius: var(--owo-radius);
-  /* solid: floating over the chat, a see-through panel shows the messages under it */
-  background-color: var(--background) !important;
+  background-color: var(--owo-frame-color) !important;
   box-shadow: var(--owo-card-shadow);
   translate: calc(100% - 0.75rem) 0;
   /* Important: after a resize the panel holds an inline 0ms duration until its next toggle. Its
@@ -823,5 +832,4 @@ html[data-owo-vibrancy][data-owo-flat] [data-owo-subagent][aria-current="page"] 
 html[data-owo-vibrancy][data-owo-opaque] {
   --owo-sidebar-tint: 100%;
   --owo-card-tint: 100%;
-  --owo-frame-tint: 100%;
 }
