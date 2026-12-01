@@ -29,6 +29,11 @@
 /* ── Window ─────────────────────────────────────────────────────────────────────────────── */
 
 /* Let the native material through everything behind the sidebar and page. */
+/* A compact top bar (stock is 52px); the desktop app places the traffic lights to match. */
+html[data-owo-vibrancy] {
+  --workspace-topbar-height: 42px;
+}
+
 html[data-owo-vibrancy],
 html[data-owo-vibrancy] body,
 html[data-owo-vibrancy] #root,
@@ -161,20 +166,33 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
   background-color: transparent !important;
 }
 
-/* Side-by-side panes: the right panel (a sub-agent, diff, browser…) sits a little above the chat
-   on its own lighter tint with a soft shadow, instead of a hairline. */
+/* Side-by-side panes: the top bar and the right panel (a sub-agent, diff, browser…) form one
+   frame of solid page color around the chat, which stays a translucent card with every corner
+   rounded. The panel's tab bar lines up with the chat's top bar, it casts a soft shadow onto the
+   chat, and a piece under its bottom-left corner curves around the chat's bottom-right. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
   z-index: 1;
   border-left-color: transparent !important;
-  background-color: color-mix(in srgb, var(--card, var(--background)) 62%, transparent) !important;
-  box-shadow:
-    -1px 0 0 color-mix(in srgb, var(--foreground) 5%, transparent),
-    -12px 0 28px -14px rgb(0 0 0 / 0.22);
+  background-color: var(--background) !important;
+  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
 }
 :root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
-  box-shadow:
-    -1px 0 0 rgb(255 255 255 / 0.05),
-    -12px 0 28px -14px rgb(0 0 0 / 0.55);
+  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.6);
+}
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::after {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--owo-radius));
+  bottom: 0;
+  width: var(--owo-radius);
+  height: var(--owo-radius);
+  background-color: var(--background);
+  mask-image: radial-gradient(
+    circle at 0 0,
+    transparent calc(var(--owo-radius) - 0.5px),
+    #000 var(--owo-radius)
+  );
+  pointer-events: none;
 }
 
 /* ── Window controls ────────────────────────────────────────────────────────────────────── */
@@ -256,10 +274,25 @@ html[data-owo-vibrancy] [data-chat-header]::after {
 html[data-owo-vibrancy] [data-chat-header] + * :has(> .messages-timeline-scroll) {
   margin-top: calc(-1 * var(--workspace-topbar-height));
   height: calc(100% + var(--workspace-topbar-height));
-  /* Backdrop blur over a translucent page leaves a crisp copy showing through, so the strip
-     under the bar is solid page color (painted beneath the messages). */
-  background: linear-gradient(var(--background), var(--background)) top / 100%
-    var(--workspace-topbar-height) no-repeat;
+  /* Backdrop blur over a translucent page leaves a crisp copy showing through, so the bar and
+     its two corner pieces sit on solid page color (painted beneath the messages), the corners
+     with the same round bite, so bar and curves are one tint. */
+  --owo-corner: var(--owo-radius);
+  background:
+    linear-gradient(var(--background), var(--background)) top / 100% var(--workspace-topbar-height)
+      no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--owo-corner) - 0.5px),
+        var(--background) var(--owo-corner)
+      )
+      left 0 top var(--workspace-topbar-height) / var(--owo-corner) var(--owo-corner) no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--owo-corner) - 0.5px),
+        var(--background) var(--owo-corner)
+      )
+      right 0 top var(--workspace-topbar-height) / var(--owo-corner) var(--owo-corner) no-repeat;
 }
 html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
   padding-top: calc(var(--workspace-topbar-height) + 0.75rem);
@@ -406,9 +439,9 @@ li[data-thread-item]:has(> [data-owo-subagent-group]) [data-sidebar-row] > div.z
   color: var(--destructive, #dc2626);
 }
 
-/* The chat lane eases aside when the thread details card opens or closes. ChatCanvas sets these
-   insets; registering them as lengths makes them animatable. owo/detailsMotion.ts sets the flag
-   only around a toggle, so window resizes still move the lane instantly. */
+/* The chat lane eases aside whenever ChatCanvas moves it (the thread details card opening, closing
+   or popping in when a side panel frees room). Registering the insets as lengths makes them
+   animatable; owo/detailsMotion.ts flags window resizes so those stay instant. */
 @property --chat-lane-inset-start {
   syntax: "<length>";
   inherits: true;
@@ -419,7 +452,7 @@ li[data-thread-item]:has(> [data-owo-subagent-group]) [data-sidebar-row] > div.z
   inherits: true;
   initial-value: 0px;
 }
-[data-chat-canvas][data-owo-details-moving] {
+html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] {
   transition:
     --chat-lane-inset-start var(--panel-animation-duration) var(--owo-ease),
     --chat-lane-inset-end var(--panel-animation-duration) var(--owo-ease);

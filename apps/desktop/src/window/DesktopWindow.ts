@@ -51,7 +51,11 @@ import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts"
 import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
-import { owoVibrancyWindowOptions, owoWindowBackgroundColor } from "../owo/vibrancy.ts";
+import {
+  owoMacTopbarHeight,
+  owoVibrancyWindowOptions,
+  owoWindowBackgroundColor,
+} from "../owo/vibrancy.ts";
 import { installOwoWindowButtons } from "../owo/windowButtons.ts";
 import { owoOpenDevToolsOnLaunch } from "../owo/devtools.ts";
 
@@ -66,7 +70,7 @@ class ContextMenuImageCopyError extends Schema.TaggedError<ContextMenuImageCopyE
   }
 }
 // Match --workspace-topbar-height in apps/web/src/index.css; native macOS buttons stay 14 points at any zoom.
-const MACOS_WORKSPACE_TOPBAR_HEIGHT = 52;
+const MACOS_WORKSPACE_TOPBAR_HEIGHT = owoMacTopbarHeight(52);
 const MACOS_WINDOW_BUTTON_RADIUS = 7;
 
 function parseMailtoAddress(rawUrl: string): Option.Option<string> {

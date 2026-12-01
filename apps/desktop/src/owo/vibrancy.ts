@@ -30,3 +30,11 @@ export function owoVibrancyWindowOptions(
 export function owoWindowBackgroundColor(platform: NodeJS.Platform, fallback: string): string {
   return owoVibrancyEnabled(platform) ? TRANSPARENT : fallback;
 }
+
+/**
+ * OwO's compact top bar (apps/web/src/owo/owo.css), which the traffic lights center in. Only read
+ * on macOS paths; the layout goes with vibrancy, so the opt-out restores the stock height too.
+ */
+export function owoMacTopbarHeight(stockHeight: number): number {
+  return process.env.OWO_DISABLE_VIBRANCY === "1" ? stockHeight : 42;
+}
