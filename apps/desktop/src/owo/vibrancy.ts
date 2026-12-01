@@ -12,13 +12,15 @@ export function owoVibrancyWindowOptions(
   platform: NodeJS.Platform,
 ): Pick<
   Electron.BrowserWindowConstructorOptions,
-  "vibrancy" | "visualEffectState" | "backgroundColor"
+  "vibrancy" | "visualEffectState" | "backgroundColor" | "transparent"
 > {
   if (!owoVibrancyEnabled(platform)) return {};
   return {
     vibrancy: "under-window",
     // stay vibrant when the window loses focus, like Dia
     visualEffectState: "active",
+    // electron ignores the background's alpha unless the window is transparent
+    transparent: true,
     backgroundColor: TRANSPARENT,
   };
 }

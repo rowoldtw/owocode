@@ -11,14 +11,12 @@
   --owo-card-tint: 90%;
   --owo-gap: 8px;
   --owo-radius: 12px;
-  --owo-card-edge: rgb(0 0 0 / 0.08);
-  --owo-card-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 24px rgb(0 0 0 / 0.08);
+  --owo-card-shadow: 0 6px 24px rgb(0 0 0 / 0.06);
 }
 :root.dark {
   --owo-sidebar-tint: 32%;
   --owo-card-tint: 88%;
-  --owo-card-edge: rgb(255 255 255 / 0.08);
-  --owo-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 28px rgb(0 0 0 / 0.35);
+  --owo-card-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
 }
 
 /* Let the native material through everything behind the sidebar and card. */
@@ -53,9 +51,12 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
     var(--background) var(--owo-card-tint),
     transparent
   ) !important;
-  box-shadow:
-    0 0 0 0.5px var(--owo-card-edge),
-    var(--owo-card-shadow);
+  box-shadow: var(--owo-card-shadow);
+}
+
+/* Slide the card's left gap with the sidebar instead of snapping it. */
+html[data-owo-vibrancy] [data-panel-animations="true"] [data-slot="sidebar-inset"] {
+  transition: margin-left var(--panel-animation-duration) ease-out;
 }
 
 /* With the sidebar hidden, the card keeps an even gap on every side. */
