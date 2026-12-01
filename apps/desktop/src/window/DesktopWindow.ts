@@ -52,6 +52,7 @@ import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { owoVibrancyWindowOptions, owoWindowBackgroundColor } from "../owo/vibrancy.ts";
+import { installOwoWindowButtons } from "../owo/windowButtons.ts";
 
 const TITLEBAR_HEIGHT = 40;
 
@@ -524,6 +525,7 @@ export const make = Effect.gen(function* () {
 
     pendingMainReveals.set(window, Effect.void);
     yield* rendererHistory.register(window.webContents, { surface: "main" });
+    installOwoWindowButtons(environment.platform);
     if (environment.platform === "darwin") {
       window.setAutoHideCursor(false);
     }

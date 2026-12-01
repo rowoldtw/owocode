@@ -50,7 +50,8 @@ html[data-owo-vibrancy] [data-slot="sidebar"][data-side="left"] [data-slot="side
   left: 0 !important;
 }
 html[data-owo-vibrancy] [data-slot="sidebar"] [data-slot="sidebar-inner"] {
-  transition: opacity var(--panel-animation-duration, 0ms) ease-out;
+  transition: opacity var(--panel-animation-duration, 0ms)
+    var(--ease-out, cubic-bezier(0, 0, 0.2, 1));
 }
 html[data-owo-vibrancy] [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-inner"] {
   opacity: 0;
@@ -70,6 +71,35 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
     in srgb,
     var(--background) var(--owo-card-tint),
     transparent
+  ) !important;
+}
+
+/* Window controls: the traffic lights belong to the sidebar (owo/windowButtons.ts hides them
+   as the page covers them) and the toggle rides the page's top-left corner. */
+html[data-owo-vibrancy] [data-slot="sidebar-wrapper"] {
+  --owo-page-left: var(--sidebar-width);
+  --owo-toggle-inset: 0.75rem;
+  /* the sidebar brand moves up next to the traffic lights, into the toggle's old spot */
+  --workspace-titlebar-content-left: var(--workspace-controls-left) !important;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-wrapper"][data-sidebar-state="collapsed"] {
+  --owo-page-left: 0px;
+}
+html[data-owo-vibrancy] [data-sidebar-control] {
+  left: calc(var(--owo-page-left) + var(--owo-toggle-inset)) !important;
+  margin-left: 0 !important;
+}
+html[data-owo-vibrancy] [data-panel-animations="true"] [data-sidebar-control] {
+  transition: left var(--panel-animation-duration) var(--ease-out, cubic-bezier(0, 0, 0.2, 1));
+}
+html[data-owo-vibrancy] [data-sidebar-drag-state] [data-sidebar-control] {
+  transition: none;
+}
+/* Page headers always leave room for the toggle (upstream only did when collapsed). */
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] [class*="data-sidebar-state=collapsed"] {
+  padding-left: calc(
+    var(--owo-toggle-inset) + var(--workspace-titlebar-control-size) +
+      var(--workspace-titlebar-control-gap)
   ) !important;
 }
 
