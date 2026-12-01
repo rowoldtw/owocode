@@ -174,7 +174,7 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
 /* Side-by-side panes: the top bar and the right panel (a sub-agent, diff, browser…) form one
    frame around the chat, which stays a translucent card with every corner rounded. The panel is
    the frame's material, its tab bar lines up with the chat's top bar, and it casts a soft
-   shadow onto the chat. */
+   shadow onto the chat, starting below the bar so bar and panel read as one piece. */
 /* (The attribute is doubled to outrank the rule above that clears inner page backgrounds.) */
 html[data-owo-vibrancy]
   [data-slot="sidebar-inset"]
@@ -186,10 +186,25 @@ html[data-owo-vibrancy]
     var(--background) var(--owo-frame-tint),
     transparent
   ) !important;
-  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
 }
-:root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::after {
+  content: "";
+  position: absolute;
+  inset: var(--workspace-topbar-height) 0 0;
+  z-index: -1;
+  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
+  /* only the shadow to its left: the blur would otherwise creep up over the tab bar */
+  clip-path: inset(0 0 0 -3rem);
+  pointer-events: none;
+}
+:root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::after {
   box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.6);
+}
+html[data-owo-vibrancy][data-owo-flat]
+  [data-slot="sidebar-inset"]
+  [data-workspace-area="panel"]::after,
+html[data-owo-autohide-panels] [data-workspace-area="panel"]::after {
+  display: none;
 }
 /* On chat pages the page's tint moves onto the chat column (the column holding the top bar,
    messages and terminal), which paints the frame and the card itself: the bar in the frame's
