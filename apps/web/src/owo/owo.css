@@ -32,6 +32,8 @@
   --owo-row-radius: 0.625rem;
   --owo-ease: var(--ease-out, cubic-bezier(0, 0, 0.2, 1));
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.18), 0 0 14px rgb(0 0 0 / 0.12);
+  /* how far a tucked-away terminal or side panel peeks out (Settings → Labs → OwO) */
+  --owo-peek: 0.75rem;
 }
 :root.dark {
   --owo-frame-color: color-mix(in srgb, var(--background), white 7%);
@@ -213,12 +215,12 @@ html[data-owo-autohide-panels] [data-workspace-area="panel"]::after {
   display: none;
 }
 /* On chat pages the page's tint moves onto the chat column (the column holding the top bar,
-   messages and terminal), which paints the frame and the card itself: the bar in the frame's
-   material, then the card below it with its top corners curving into the bar, and its
-   bottom-right curving into the side panel when that's open and the terminal isn't. Painted as
-   background layers so frame and card never overlap and every curve is the same material as
-   what it curves into. The column also never scrolls: it only overflowed for a moment while the
-   terminal slid, flashing a scrollbar that shifted everything. */
+   messages and terminal), which paints the frame and the card itself: one rounded card shape
+   whose spread shadow is the frame around it. The bar is the frame above the card, the card's top
+   corners curve into it, and its bottom corners curve into the side panel or terminal when they're
+   beside it; with the auto-hide option the card also sits inset by their peeking strips. The
+   column also never scrolls: it only overflowed for a moment while the terminal slid, flashing a
+   scrollbar that shifted everything. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"]:has([data-chat-header]) {
   background-color: transparent !important;
 }
@@ -226,36 +228,22 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
   --owo-bar-h: var(--workspace-topbar-height);
   --owo-corner: var(--owo-radius);
   --owo-corner-br: 0px;
-  --owo-card: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
-  --owo-frame: var(--owo-frame-color);
+  --owo-corner-bl: 0px;
+  --owo-inset-r: 0px;
+  --owo-inset-b: 0px;
+  position: relative;
+  isolation: isolate;
   overflow-y: hidden;
-  background:
-    linear-gradient(var(--owo-frame), var(--owo-frame)) top / 100% var(--owo-bar-h) no-repeat,
-    radial-gradient(
-        circle at 100% 100%,
-        var(--owo-card) calc(var(--owo-corner) - 0.5px),
-        var(--owo-frame) var(--owo-corner)
-      )
-      left 0 top var(--owo-bar-h) / var(--owo-corner) var(--owo-corner) no-repeat,
-    radial-gradient(
-        circle at 0 100%,
-        var(--owo-card) calc(var(--owo-corner) - 0.5px),
-        var(--owo-frame) var(--owo-corner)
-      )
-      right 0 top var(--owo-bar-h) / var(--owo-corner) var(--owo-corner) no-repeat,
-    radial-gradient(
-        circle at 0 0,
-        var(--owo-card) calc(var(--owo-corner-br) - 0.5px),
-        var(--owo-frame) var(--owo-corner-br)
-      )
-      right 0 bottom 0 / var(--owo-corner-br) var(--owo-corner-br) no-repeat,
-    linear-gradient(var(--owo-card), var(--owo-card)) left var(--owo-corner) top var(--owo-bar-h) /
-      calc(100% - 2 * var(--owo-corner)) var(--owo-corner) no-repeat,
-    linear-gradient(var(--owo-card), var(--owo-card)) left 0 top
-      calc(var(--owo-bar-h) + var(--owo-corner)) / calc(100% - var(--owo-corner-br)) 100% no-repeat,
-    linear-gradient(var(--owo-card), var(--owo-card)) right 0 top
-      calc(var(--owo-bar-h) + var(--owo-corner)) / var(--owo-corner-br)
-      calc(100% - var(--owo-bar-h) - var(--owo-corner) - var(--owo-corner-br)) no-repeat;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header])::before {
+  content: "";
+  position: absolute;
+  inset: var(--owo-bar-h) var(--owo-inset-r) var(--owo-inset-b) 0;
+  z-index: -1;
+  border-radius: var(--owo-corner) var(--owo-corner) var(--owo-corner-br) var(--owo-corner-bl);
+  background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
+  box-shadow: 0 0 0 100vmax var(--owo-frame-color);
+  pointer-events: none;
 }
 html[data-owo-vibrancy]:not([data-owo-autohide-panels])
   [data-slot="sidebar-inset"]:has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
@@ -734,9 +722,10 @@ html[data-owo-vibrancy]
 }
 
 /* Auto-hide terminal and side panel (Settings → Labs → OwO): each floats over the chat, tucked
-   against its window edge with a 12px strip showing, and slides out on hover or while it has
-   focus. Like the top bar it lingers briefly after the pointer leaves. Maximized and non-inline
-   panels are left alone. */
+   against its window edge with a strip peeking out as a border around the chat card, and slides
+   out on hover or while it has focus. Like the top bar it lingers briefly after the pointer
+   leaves. The strips are plain frame color (their content stays covered until they slide out).
+   Maximized and non-inline panels are left alone. */
 html[data-owo-autohide-panels]
   [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] {
   position: absolute;
@@ -745,24 +734,46 @@ html[data-owo-autohide-panels]
   bottom: 0;
   z-index: 40;
   overflow: clip;
-  border-start-start-radius: var(--owo-radius);
-  border-end-start-radius: var(--owo-radius);
+  border-radius: 0;
   background-color: var(--owo-frame-color) !important;
-  box-shadow: var(--owo-card-shadow);
-  translate: calc(100% - 0.75rem) 0;
+  box-shadow: none;
+  translate: calc(100% - var(--owo-peek)) 0;
   /* Important: after a resize the panel holds an inline 0ms duration until its next toggle. Its
      width needn't animate here, since it opens and closes tucked away. */
-  transition: translate 220ms var(--owo-ease) 400ms !important;
+  transition:
+    translate 220ms var(--owo-ease) 400ms,
+    border-radius 220ms var(--owo-ease) 400ms,
+    box-shadow 220ms var(--owo-ease) 400ms !important;
 }
-/* Keep the chat's scrollbar clear of the tucked panel's strip. */
-html[data-owo-autohide-panels]
+/* Without the card (web), keep the chat's scrollbar clear of the tucked panel's strip. */
+html:not([data-owo-vibrancy])[data-owo-autohide-panels]
   [data-slot="sidebar-inset"]:has(
     [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
         [data-workspace-unavailable]
       )
   )
   .messages-timeline-scroll {
-  margin-right: 0.75rem;
+  margin-right: var(--owo-peek);
+}
+/* With the card, it sits inset by the strips, its corners curving into them. */
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has(
+    [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
+        [data-workspace-unavailable]
+      )
+  )
+  :has(> [data-chat-header]) {
+  --owo-inset-r: var(--owo-peek);
+  --owo-corner-br: var(--owo-radius);
+  padding-right: var(--owo-peek);
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]
+  :has(> [data-chat-header]):has(> .grid-rows-\[1fr\] > * > [data-terminal-owner="drawer"]) {
+  --owo-inset-b: var(--owo-peek);
+  --owo-corner-br: var(--owo-radius);
+  --owo-corner-bl: var(--owo-radius);
+  padding-bottom: var(--owo-peek);
 }
 html[data-owo-autohide-panels] :has(> .grid > * > [data-terminal-owner="drawer"]) {
   position: relative;
@@ -774,17 +785,21 @@ html[data-owo-autohide-panels] .grid:not(.hidden):has(> * > [data-terminal-owner
   left: 0;
   z-index: 40;
   overflow-clip-margin: 0;
-  border-start-start-radius: var(--owo-radius);
-  border-start-end-radius: var(--owo-radius);
-  box-shadow: var(--owo-card-shadow);
-  translate: 0 calc(100% - 0.75rem);
-  transition: translate 220ms var(--owo-ease) 400ms;
+  border-radius: 0;
+  box-shadow: none;
+  translate: 0 calc(100% - var(--owo-peek));
+  transition:
+    translate 220ms var(--owo-ease) 400ms,
+    border-radius 220ms var(--owo-ease) 400ms,
+    box-shadow 220ms var(--owo-ease) 400ms;
 }
 html[data-owo-autohide-panels]
   [data-panel-animations="true"]
   .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
   transition:
     translate 220ms var(--owo-ease) 400ms,
+    border-radius 220ms var(--owo-ease) 400ms,
+    box-shadow 220ms var(--owo-ease) 400ms,
     height var(--panel-animation-duration) var(--owo-ease);
 }
 html[data-owo-autohide-panels]
@@ -797,9 +812,59 @@ html[data-owo-autohide-panels]
   translate: 0 0;
   transition-delay: 0s !important;
 }
-html[data-owo-autohide-panels] .grid:has(> * > [data-terminal-owner="drawer"])::before,
-html[data-owo-autohide-panels] .grid:has(> * > [data-terminal-owner="drawer"])::after {
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:is(
+    :hover,
+    :focus-within
+  ) {
+  border-start-start-radius: var(--owo-radius);
+  border-end-start-radius: var(--owo-radius);
+  box-shadow: var(--owo-card-shadow);
+}
+html[data-owo-autohide-panels]
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):is(:hover, :focus-within) {
+  border-start-start-radius: var(--owo-radius);
+  border-start-end-radius: var(--owo-radius);
+  box-shadow: var(--owo-card-shadow);
+}
+html[data-owo-autohide-panels] .grid:has(> * > [data-terminal-owner="drawer"])::before {
   display: none;
+}
+/* The covers over each strip, faded out as it slides out. */
+html[data-owo-autohide-panels] .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"])::after,
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 60;
+  inset: 0 0 auto;
+  width: auto;
+  height: var(--owo-peek);
+  border-radius: 0;
+  background-color: var(--owo-frame-color);
+  box-shadow: none;
+  clip-path: none;
+  mask-image: none;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 120ms var(--owo-ease) 400ms;
+}
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]::after {
+  inset: 0 auto 0 0;
+  width: var(--owo-peek);
+  height: auto;
+}
+html[data-owo-autohide-panels]
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):is(:hover, :focus-within)::after,
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:is(
+    :hover,
+    :focus-within
+  )::after {
+  opacity: 0;
+  transition-delay: 0s;
 }
 
 /* Settings → Labs → OwO. "Rounded frame" off: square edges, no curves, no depth, plain
