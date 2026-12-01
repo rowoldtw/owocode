@@ -201,11 +201,11 @@ describe("DesktopAppIdentity", () => {
 
         const runtimeName = calls.setName[0];
         assert.isDefined(runtimeName);
-        assert.equal(runtimeName, `owo code ${stage}`);
+        assert.equal(runtimeName, `OwO Code ${stage}`);
         assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
         assert.equal(
           calls.setAboutPanelOptions[0]?.applicationName,
-          stage === "Beta" ? "owo code" : `owo code (${stage})`,
+          stage === "Beta" ? "OwO Code" : `OwO Code (${stage})`,
         );
       }),
       { calls, environment },

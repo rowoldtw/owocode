@@ -1,4 +1,4 @@
-# owo code
+# OwO Code
 
 personal fork of [t3 code](https://github.com/pingdotgg/t3code). unofficial, not affiliated with t3 tools.
 
@@ -28,9 +28,9 @@ everything owo-only is in its own files. upstream files only get small hooks:
 | `apps/web/src/owo/windowButtons.ts`                                                                             | hides the traffic lights as the page covers them                                                                                             |
 | `apps/web/src/owo/composerUnderlay.ts`                                                                          | opaque patch under the composer so its blur works over the translucent page                                                                  |
 | `apps/web/src/owo/OwoWordmark.tsx`                                                                              | owo wordmark                                                                                                                                 |
-| `apps/web/vite/owoBrand.ts`                                                                                     | build-time rename: "T3 Code" → "owo code", wordmark swap. fails the build if an upstream snippet it edits moves                              |
+| `apps/web/vite/owoBrand.ts`                                                                                     | build-time rename: "T3 Code" → "OwO Code", wordmark swap                                                                                     |
 | `apps/desktop/src/owo/`                                                                                         | macOS hud vibrancy, transparent window, traffic light bridge (`owoBridge`)                                                                   |
-| `scripts/build-desktop-artifact.ts`, `apps/desktop/package.json`, `DesktopUserData.ts`, `DesktopEnvironment.ts` | app id `dev.owo.code`, name, data folder                                                                                                     |
+| `scripts/build-desktop-artifact.ts`, `apps/desktop/package.json`, `DesktopUserData.ts`, `DesktopEnvironment.ts` | app id `dev.owo.code`, name "OwO Code", data folder `owo-code`                                                                               |
 | hooks in `main.tsx`, `vite.config.ts`, `preload.ts`, `DesktopWindow.ts`, `ThreadDetailsCard.tsx`, `knip.jsonc`  | one to a few lines each                                                                                                                      |
 
 tests: `apps/web/src/owo/*.test.ts` (run by the update script) plus the desktop identity tests.

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Install an owo code DMG into /Applications. If owo is running, wait for it to quit first,
+# Install an OwO Code DMG into /Applications. If owo is running, wait for it to quit first,
 # then swap the app and reopen it. Run detached (scripts/owo-install.sh --detach <dmg>) when
 # calling it from inside owo, so quitting the app doesn't take this script down with it.
 set -euo pipefail
 
-app="/Applications/owo code.app"
+app="/Applications/OwO Code.app"
 log="$HOME/Library/Logs/owo-install.log"
 
 if [[ "${1:-}" == "--detach" ]]; then
   dmg="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
   launchctl remove dev.owo.install 2>/dev/null || true
   launchctl submit -l dev.owo.install -o "$log" -e "$log" -- /bin/bash "$(cd "$(dirname "$0")" && pwd)/owo-install.sh" --from-launchd "$dmg"
-  echo "installer waiting in the background. quit owo code (cmd+q) and it reopens on the new build. log: $log"
+  echo "installer waiting in the background. quit OwO Code (cmd+q) and it reopens on the new build. log: $log"
   exit 0
 fi
 
@@ -23,20 +23,21 @@ fi
 dmg="$1"
 [[ -f "$dmg" ]] || { echo "no dmg at $dmg" >&2; exit 1; }
 
-running() { pgrep -f "^$app/Contents/MacOS/owo code" >/dev/null; }
+# -i: the app was called "owo code" before the rename, and APFS paths ignore case anyway
+running() { pgrep -fi "^/Applications/owo code.app/Contents/MacOS/owo code" >/dev/null; }
 reopen=0
 if running; then
   reopen=1
-  echo "$(date) waiting for owo code to quit"
+  echo "$(date) waiting for OwO Code to quit"
   for _ in $(seq 1 1800); do running || break; sleep 1; done
-  running && { echo "$(date) owo code still running after 30 min, giving up" >&2; exit 1; }
+  running && { echo "$(date) OwO Code still running after 30 min, giving up" >&2; exit 1; }
   sleep 2
 fi
 
 mnt="$(mktemp -d)"
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg"
-rm -rf "$app"
-cp -R "$mnt/owo code.app" /Applications/
+rm -rf "$app" "/Applications/owo code.app" # the latter: pre-rename installs on case-sensitive disks
+cp -R "$mnt/OwO Code.app" /Applications/
 hdiutil detach -quiet "$mnt"
 xattr -dr com.apple.quarantine "$app" 2>/dev/null || true
 echo "$(date) installed $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist") from $dmg"

@@ -57,7 +57,7 @@ source <(grep -E '^T3CODE_[A-Z_]+=' .env.example)
 set +a
 # upstream bumps package.json versions after tagging, so stamp the tag's version explicitly
 T3CODE_DESKTOP_VERSION="${latest#v}" vp run dist:desktop:dmg:arm64
-dmg="$(ls -t release/owo-code-*-arm64.dmg | head -1)"
+dmg="$(ls -t release/OwO-Code-*-arm64.dmg | head -1)"
 echo "built $dmg"
 
 git tag -f "owo-$latest" HEAD >/dev/null
@@ -66,7 +66,7 @@ git push --quiet --force origin "owo-$latest" "owo-before-$latest" 2>/dev/null |
 
 if [[ $install -eq 1 ]]; then
   # waits for owo to quit if it's open, then swaps the app and reopens it
-  if pgrep -f "^/Applications/owo code.app/Contents/MacOS/owo code" >/dev/null; then
+  if pgrep -fi "^/Applications/owo code.app/Contents/MacOS/owo code" >/dev/null; then
     scripts/owo-install.sh --detach "$dmg"
   else
     scripts/owo-install.sh "$dmg"
