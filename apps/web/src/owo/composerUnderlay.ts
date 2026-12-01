@@ -47,6 +47,28 @@ export function startOwoComposerUnderlay(): void {
     update();
   };
 
+  // The chat lane can slide without the composer resizing (the details card easing it aside),
+  // which a resize observer never sees. Follow it frame by frame while that transition runs.
+  let lanesMoving = 0;
+  const follow = () => {
+    update();
+    if (lanesMoving > 0) requestAnimationFrame(follow);
+  };
+  const isLaneInset = (event: TransitionEvent) =>
+    event.propertyName.startsWith("--chat-lane-inset");
+  document.addEventListener("transitionrun", (event) => {
+    if (!isLaneInset(event)) return;
+    lanesMoving += 1;
+    if (lanesMoving === 1) requestAnimationFrame(follow);
+  });
+  const settle = (event: TransitionEvent) => {
+    if (!isLaneInset(event)) return;
+    lanesMoving = Math.max(0, lanesMoving - 1);
+    update();
+  };
+  document.addEventListener("transitionend", settle);
+  document.addEventListener("transitioncancel", settle);
+
   window.setInterval(attach, REATTACH_INTERVAL_MS);
   attach();
 }

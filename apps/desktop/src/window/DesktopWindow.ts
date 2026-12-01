@@ -1079,7 +1079,8 @@ export const make = Effect.gen(function* () {
       },
     );
     loadApplication();
-    if (environment.isDevelopment) {
+    // owo: dev builds keep DevTools closed unless asked (OWO_DEVTOOLS=1); cmd+opt+i still opens it
+    if (environment.isDevelopment && process.env.OWO_DEVTOOLS === "1") {
       window.webContents.openDevTools({ mode: "detach" });
     }
 

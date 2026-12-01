@@ -4,13 +4,15 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { RuntimeSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import { formatModelSlugName } from "@t3tools/shared/model";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
 import { useGT } from "gt-react";
 import { CheckIcon, CircleAlertIcon, CircleDotIcon, CircleSlashIcon } from "lucide-react";
-import { useEffect, type MouseEvent } from "react";
+import { useEffect, type MouseEvent, type ReactNode } from "react";
 
 import { AgentElapsed } from "../../components/chat/AgentElapsed";
+import { ThreadHoverCard, ThreadHoverCardTrigger } from "../../components/ThreadHoverCard";
 import { Spinner } from "../../components/ui/spinner";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
 import { openSideThread } from "../../lib/sideChatPane";
@@ -93,28 +95,68 @@ function SubagentCards(props: {
     >
       {props.subagents.map((subagent) => {
         const state = subagentState(subagent);
+        const title = formatSubagentDisplayTitle(subagent.title) || gt("Sub-agent");
+        const status = (
+          <>
+            <SubagentStateIcon state={state} />
+            <span>{stateLabel[state]}</span>
+            <SubagentElapsed subagent={subagent} state={state} />
+          </>
+        );
         return (
           <li key={subagent.id}>
-            <button
-              type="button"
-              data-owo-subagent=""
-              data-state={state}
-              aria-current={subagent.id === openThreadId ? "page" : undefined}
-              onClick={(event) => openSubagent(event, subagent.id)}
+            <ThreadHoverCardTrigger
+              card={<SubagentPeek subagent={subagent} title={title} status={status} />}
+              render={
+                <button
+                  type="button"
+                  data-owo-subagent=""
+                  data-state={state}
+                  aria-current={subagent.id === openThreadId ? "page" : undefined}
+                  onClick={(event) => openSubagent(event, subagent.id)}
+                />
+              }
             >
-              <span data-owo-subagent-title="">
-                {formatSubagentDisplayTitle(subagent.title) || gt("Sub-agent")}
-              </span>
-              <span data-owo-subagent-meta="">
-                <SubagentStateIcon state={state} />
-                <span>{stateLabel[state]}</span>
-                <SubagentElapsed subagent={subagent} state={state} />
-              </span>
-            </button>
+              <span data-owo-subagent-title="">{title}</span>
+              <span data-owo-subagent-meta="">{status}</span>
+            </ThreadHoverCardTrigger>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+const PEEK_MESSAGE_CHARS = 280;
+
+/** What a sub-agent is up to, on hover: its status, model and latest message or error. */
+function SubagentPeek(props: {
+  readonly subagent: Shell;
+  readonly title: string;
+  readonly status: ReactNode;
+}) {
+  const gt = useGT();
+  const { subagent } = props;
+  const message = subagent.latestVisibleMessage?.text.trim() ?? "";
+  const excerpt =
+    message.length > PEEK_MESSAGE_CHARS ? `${message.slice(0, PEEK_MESSAGE_CHARS)}…` : message;
+  return (
+    <ThreadHoverCard
+      title={props.title}
+      footer={
+        <div data-owo-subagent-peek-hint="">
+          {gt("Click to open beside · ⌘-click to open here")}
+        </div>
+      }
+    >
+      <div data-owo-subagent-peek-status="">{props.status}</div>
+      <div>{formatModelSlugName(subagent.modelSelection.model)}</div>
+      {subagent.lastError ? (
+        <div data-owo-subagent-peek-error="">{subagent.lastError}</div>
+      ) : excerpt ? (
+        <div data-owo-subagent-peek-message="">{excerpt}</div>
+      ) : null}
+    </ThreadHoverCard>
   );
 }
 
