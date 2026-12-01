@@ -114,6 +114,8 @@ import {
 
 const MIN_DRAWER_HEIGHT = 180;
 const MAX_DRAWER_HEIGHT_RATIO = 0.75;
+/** owo: room always left for messages between the header and the composer. */
+const OWO_MIN_MESSAGES_HEIGHT = 160;
 
 interface DrawerLayout {
   viewportHeight: number;
@@ -132,7 +134,13 @@ function resolveTerminalDrawerMaxHeight(input: DrawerLayout): number {
   // height; without this cap a tall drawer pushes it into the header.
   return Math.min(
     windowCap,
-    Math.max(0, input.chatColumnHeight - (input.headerHeight ?? 0) - (input.composerHeight ?? 0)),
+    Math.max(
+      0,
+      input.chatColumnHeight -
+        (input.headerHeight ?? 0) -
+        (input.composerHeight ?? 0) -
+        OWO_MIN_MESSAGES_HEIGHT,
+    ),
   );
 }
 
@@ -1889,6 +1897,8 @@ export default function ThreadTerminalDrawer({
       onPointerUp={handleResizePointerEnd}
       onPointerCancel={handleResizePointerEnd}
       onLostPointerCapture={handleResizePointerEnd}
+      // owo: double-click goes back to the default height, like the sidebar's rail.
+      onDoubleClick={() => onHeightChange(DEFAULT_THREAD_TERMINAL_HEIGHT)}
     />
   );
 

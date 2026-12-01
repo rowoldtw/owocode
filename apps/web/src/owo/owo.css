@@ -671,6 +671,11 @@ html[data-owo-vibrancy] [data-thread-terminal-drawer] .bg-\(--terminal-backgroun
   background-color: transparent;
 }
 
+/* The side panel resizes from its edge like the terminal, with no line showing on hover. */
+[data-workspace-area="panel"] > [role="separator"][aria-orientation="vertical"] > span {
+  display: none;
+}
+
 /* Auto-hide terminal and side panel (Settings → Labs → OwO): each floats over the chat, tucked
    against its window edge, and slides out on hover or while it has focus. Like the top bar it
    lingers briefly after the pointer leaves. While tucked, the frame peeks out where it sits, as a
