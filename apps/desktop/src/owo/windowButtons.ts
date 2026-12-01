@@ -1,3 +1,4 @@
+// @effect-diagnostics globalTimers:off -- The titlebar relayout retry runs in an ipcMain callback outside any Effect fiber.
 // owo: the traffic lights travel with the sidebar. The renderer reports when the page covers
 // them (apps/web/src/owo/windowButtons.ts) and the window hides or shows them.
 import * as Electron from "electron";
