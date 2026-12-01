@@ -169,8 +169,8 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
   background-color: transparent !important;
 }
 
-/* Chat pages are a solid top bar over separate cards: the chat, the side panel (a sub-agent,
-   diff, browser…) and the terminal. The bar curves down into each card, and wherever cards meet
+/* Chat pages are separate cards: the chat, the side panel (a sub-agent, diff, browser…) and the
+   terminal. The chat's solid top bar curves down into the chat, and wherever cards meet
    each other or the window edge their corners round into the glass, the same as the chat's
    corners into the sidebar. The page itself is clear; the column holding the bar, chat and
    terminal paints only the bar's solid strip, so the bar and its curves are one material on
@@ -204,46 +204,26 @@ html[data-owo-vibrancy]
   border-end-start-radius: var(--owo-radius);
   border-end-end-radius: var(--owo-radius);
 }
-/* The panel: the bar runs across its top, its card hangs from the bar like the chat's, and its
-   bottom-left rounds into the glass beside the chat. It casts a soft shadow onto the chat, below
-   the bar. (The attribute is doubled to outrank the rule that clears inner page backgrounds.) */
+/* The panel: the same card material as the chat, its bottom-left rounded into the glass beside
+   the chat, casting a soft shadow onto it. (The attribute is doubled to outrank the rule that
+   clears inner page backgrounds.) */
 html[data-owo-vibrancy]
   [data-slot="sidebar-inset"]
   [data-workspace-area="panel"][data-workspace-area] {
   z-index: 1;
   border-left-color: transparent !important;
   border-end-start-radius: var(--owo-radius);
-  background:
-    linear-gradient(var(--background), var(--background)) top / 100% var(--workspace-topbar-height)
-      no-repeat,
-    radial-gradient(
-        circle at 100% 100%,
-        transparent calc(var(--owo-radius) - 0.5px),
-        var(--background) var(--owo-radius)
-      )
-      left 0 top var(--workspace-topbar-height) / var(--owo-radius) var(--owo-radius) no-repeat,
-    radial-gradient(
-        circle at 0 100%,
-        transparent calc(var(--owo-radius) - 0.5px),
-        var(--background) var(--owo-radius)
-      )
-      right 0 top var(--workspace-topbar-height) / var(--owo-radius) var(--owo-radius) no-repeat,
-    color-mix(in srgb, var(--background) var(--owo-card-tint), transparent) !important;
-  /* under its (transparent) left border too, or the bar shows a 1px seam */
-  background-origin: border-box !important;
+  background-color: color-mix(
+    in srgb,
+    var(--background) var(--owo-card-tint),
+    transparent
+  ) !important;
+  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
 }
-html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--workspace-topbar-height) + var(--owo-radius));
-  bottom: var(--owo-radius);
-  left: 0;
-  width: 1px;
-  box-shadow: -10px 0 24px -14px rgb(0 0 0 / 0.22);
-  pointer-events: none;
-}
-:root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::before {
-  box-shadow: -10px 0 24px -14px rgb(0 0 0 / 0.6);
+:root.dark[data-owo-vibrancy]
+  [data-slot="sidebar-inset"]
+  [data-workspace-area="panel"][data-workspace-area] {
+  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.6);
 }
 
 /* ── Window controls ────────────────────────────────────────────────────────────────────── */
@@ -642,8 +622,8 @@ html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-html[data-owo-vibrancy][data-owo-flat] [data-workspace-area="panel"]::before {
-  display: none;
+html[data-owo-vibrancy][data-owo-flat] [data-workspace-area="panel"][data-workspace-area] {
+  box-shadow: none;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
   border-left-color: var(--border) !important;
