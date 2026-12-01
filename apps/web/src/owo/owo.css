@@ -9,7 +9,11 @@
 :root {
   --owo-sidebar-tint: 0%;
   --owo-card-tint: 94%;
-  --owo-radius: 12px;
+  --owo-radius: 18px;
+  --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.18), 0 0 14px rgb(0 0 0 / 0.12);
+}
+:root.dark {
+  --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.5), 0 0 16px rgb(0 0 0 / 0.35);
 }
 
 /* Let the native material through everything behind the sidebar and page. */
@@ -18,6 +22,13 @@ html[data-owo-vibrancy] body,
 html[data-owo-vibrancy] #root,
 html[data-owo-vibrancy] [data-slot="sidebar-wrapper"] {
   background-color: transparent !important;
+}
+
+/* The grain texture shimmers over moving translucent layers, and the material has its own. */
+html[data-owo-vibrancy] body,
+html[data-owo-vibrancy] [data-slot="sidebar-inner"],
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
+  background-image: none !important;
 }
 
 /* Sidebar: no panel of its own, just the material (plus an optional tint). */
@@ -32,12 +43,28 @@ html[data-owo-vibrancy] [data-slot="sidebar-container"] {
   border-color: transparent !important;
 }
 
+/* One piece: the sidebar never slides under the window controls. It stays anchored to the
+   window and the page glides over it, while its contents fade as they're covered. */
+html[data-owo-vibrancy] [data-slot="sidebar"][data-side="left"] [data-slot="sidebar-container"] {
+  left: 0 !important;
+}
+html[data-owo-vibrancy] [data-slot="sidebar"] [data-slot="sidebar-inner"] {
+  transition: opacity var(--panel-animation-duration, 0ms) ease-out;
+}
+html[data-owo-vibrancy] [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-inner"] {
+  opacity: 0;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
+  z-index: 20;
+}
+
 /* Page: flush with the window, rounded only where it meets the sidebar. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
   border-start-start-radius: var(--owo-radius);
   border-end-start-radius: var(--owo-radius);
   overflow: hidden;
   isolation: isolate;
+  box-shadow: var(--owo-card-shadow);
   background-color: color-mix(
     in srgb,
     var(--background) var(--owo-card-tint),

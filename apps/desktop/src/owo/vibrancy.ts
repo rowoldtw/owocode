@@ -16,8 +16,8 @@ export function owoVibrancyWindowOptions(
 > {
   if (!owoVibrancyEnabled(platform)) return {};
   return {
-    // "sidebar" lets more wallpaper color through than the grayer "under-window"
-    vibrancy: "sidebar",
+    // hud: the strongest, darkest blur of the macOS materials
+    vibrancy: "hud",
     // stay vibrant when the window loses focus, like Dia
     visualEffectState: "active",
     // electron ignores the background's alpha unless the window is transparent
