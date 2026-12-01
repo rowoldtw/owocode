@@ -593,20 +593,48 @@ html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region {
   padding-top: 0.25rem;
 }
 
-/* The terminal drawer joins the frame like the side panel: solid page color, no hairline, and
-   curves at its top corners so the chat page's bottom corners round into it. The drawer sits in
-   two clipping wrappers (for its open/close animation); while open they let the curves out. */
-html[data-owo-vibrancy] .grid-rows-\[1fr\]:has(> * > [data-terminal-owner="drawer"]),
-html[data-owo-vibrancy] .grid-rows-\[1fr\] > :has(> [data-terminal-owner="drawer"]) {
-  overflow-clip-margin: var(--owo-radius);
+/* The terminal opens like the side panel: its content stays pinned to the window's bottom edge
+   and the chat's edge moves to uncover it. Stock animates grid rows from 0fr to 1fr, but a
+   fraction under 1fr applies twice (the wrapper grows by f, its row by f²), so mid-slide the
+   terminal lagged the edge and left an empty band at the bottom. A height transition keeps the
+   clip on the moving edge (to fit-content: auto doesn't interpolate on this flex item). */
+.grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
+  display: block;
+  height: fit-content;
+  interpolate-size: allow-keywords;
 }
+.grid.grid-rows-\[0fr\]:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
+  height: 0;
+}
+[data-panel-animations="true"] .grid:has(> * > [data-terminal-owner="drawer"]) {
+  transition: height var(--panel-animation-duration) var(--owo-ease);
+}
+@starting-style {
+  [data-panel-animations="true"]
+    .grid.grid-rows-\[1fr\]:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
+    height: 0;
+  }
+}
+.grid > :has(> [data-terminal-owner="drawer"]) {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* It joins the frame: solid page color, no hairline, and curves where the chat's bottom corners
+   round into it. The curves hang off the wrapper whose top is the moving edge, so they travel with
+   the slide; the wrapper stays mounted at zero height once closed, so they go when the close ends. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
-  overflow: visible;
   border-top-color: transparent !important;
   background-color: var(--background) !important;
 }
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::before,
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
+html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"]) {
+  position: relative;
+  overflow-clip-margin: var(--owo-radius);
+}
+html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"])::before,
+html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"])::after {
   content: "";
   position: absolute;
   top: calc(-1 * var(--owo-radius));
@@ -615,7 +643,7 @@ html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
   background-color: var(--background);
   pointer-events: none;
 }
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::before {
+html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"])::before {
   left: 0;
   mask-image: radial-gradient(
     circle at 100% 0,
@@ -623,7 +651,7 @@ html[data-owo-vibrancy] [data-thread-terminal-drawer]::before {
     #000 var(--owo-radius)
   );
 }
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
+html[data-owo-vibrancy] .grid:has(> * > [data-terminal-owner="drawer"])::after {
   right: 0;
   mask-image: radial-gradient(
     circle at 0 0,
@@ -631,13 +659,25 @@ html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
     #000 var(--owo-radius)
   );
 }
+html[data-owo-vibrancy] .grid-rows-\[0fr\]:has(> * > [data-terminal-owner="drawer"])::before,
+html[data-owo-vibrancy] .grid-rows-\[0fr\]:has(> * > [data-terminal-owner="drawer"])::after {
+  opacity: 0;
+}
+html[data-owo-vibrancy]
+  [data-panel-animations="true"]
+  .grid-rows-\[0fr\]:has(> * > [data-terminal-owner="drawer"])::before,
+html[data-owo-vibrancy]
+  [data-panel-animations="true"]
+  .grid-rows-\[0fr\]:has(> * > [data-terminal-owner="drawer"])::after {
+  transition: opacity 0s linear var(--panel-animation-duration);
+}
 
 /* Settings → Labs → OwO. "Rounded frame" off: square edges, no curves, no depth, plain
    dividers. "Window transparency" off: solid sidebar and pages over the glass. */
 html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::before,
 html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::after,
-html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::before,
-html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::after {
+html[data-owo-vibrancy][data-owo-flat] .grid:has(> * > [data-terminal-owner="drawer"])::before,
+html[data-owo-vibrancy][data-owo-flat] .grid:has(> * > [data-terminal-owner="drawer"])::after {
   display: none;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"],
