@@ -8,7 +8,8 @@
 
 :root {
   --owo-sidebar-tint: 0%;
-  --owo-card-tint: 94%;
+  /* the page is vibrant too, just less than the sidebar */
+  --owo-card-tint: 74%;
   --owo-radius: 18px;
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.18), 0 0 14px rgb(0 0 0 / 0.12);
 }
@@ -72,12 +73,31 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
   ) !important;
 }
 
-/* With the sidebar hidden there is nothing to curve into. */
+/* The page's own layers repaint the solid canvas color; let the card's tint show instead.
+   Sticky headers frost what scrolls under them so text stays readable. */
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background {
+  background-color: transparent !important;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] header.bg-background {
+  background-color: color-mix(in srgb, var(--background) 55%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* With the sidebar hidden there is nothing to curve into. Keep the curve for the whole slide
+   and square off only once the page reaches the window edge; reopening curves at once. */
 html[data-owo-vibrancy]:has([data-slot="sidebar"][data-state="collapsed"])
   [data-slot="sidebar-inset"],
 html[data-owo-vibrancy]:not(:has([data-slot="sidebar"])) [data-slot="sidebar-inset"] {
   border-radius: 0;
 }
-html[data-owo-vibrancy] [data-panel-animations="true"] [data-slot="sidebar-inset"] {
-  transition: border-radius var(--panel-animation-duration) ease-out;
+html[data-owo-vibrancy]:has([data-slot="sidebar"][data-state="collapsed"])
+  [data-panel-animations="true"]
+  [data-slot="sidebar-inset"] {
+  transition: border-radius 0s linear var(--panel-animation-duration);
+}
+
+/* Long thread titles fade out at the end instead of ending in "…". */
+html [data-thread-item] span.truncate.flex-1 {
+  text-overflow: clip;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
 }
