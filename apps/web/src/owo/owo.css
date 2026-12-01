@@ -270,3 +270,73 @@ html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll::-webki
   translate: 0 -6px;
   scale: 0.97;
 }
+
+/* Sub-agent groups (owo/subagents): a thread's sub-agents nest under its sidebar row like a
+   Dia tab group, on a guide line from the parent's icon column. */
+[data-owo-subagent-group] {
+  margin: 0.125rem 0 0.25rem 0.875rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid color-mix(in srgb, var(--sidebar-foreground) 12%, transparent);
+}
+[data-owo-subagent-toggle] {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.375rem;
+  max-width: 100%;
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+  font-size: 0.71875rem;
+  color: var(--sidebar-muted-foreground);
+}
+[data-owo-subagent-toggle]:hover {
+  color: var(--sidebar-foreground);
+}
+[data-owo-subagent-toggle] > svg {
+  transition: rotate var(--panel-animation-duration, 0ms) var(--owo-ease);
+}
+[data-owo-subagent-group][data-open="true"] [data-owo-subagent-toggle] > svg {
+  rotate: 90deg;
+}
+[data-owo-subagent] {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  height: 1.625rem;
+  padding: 0 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.78125rem;
+  text-align: start;
+  color: var(--sidebar-foreground);
+}
+[data-owo-subagent] > span {
+  min-width: 0;
+  flex: 1;
+  text-overflow: clip;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent);
+}
+[data-owo-subagent]:hover {
+  background-color: var(
+    --sidebar-row-hover,
+    color-mix(in srgb, var(--sidebar-foreground) 6%, transparent)
+  );
+}
+[data-owo-subagent][aria-current="page"] {
+  background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+[data-owo-subagent][data-state="done"],
+[data-owo-subagent][data-state="stopped"] {
+  color: var(--sidebar-muted-foreground);
+}
+[data-owo-subagent][data-state="done"] > svg,
+[data-owo-subagent][data-state="stopped"] > svg {
+  opacity: 0.6;
+}
+[data-owo-subagent][data-state="needs-you"] > svg {
+  color: var(--warning, #d97706);
+}
+[data-owo-subagent][data-state="failed"] > svg {
+  color: var(--destructive, #dc2626);
+}

@@ -90,6 +90,7 @@ import {
 } from "../../state/session";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
+import { OwoSubagentGroup } from "../../owo/subagents/SubagentGroup";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -1545,6 +1546,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           </div>
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
+        <OwoSubagentGroup
+          environmentId={thread.environmentId}
+          threadId={thread.id}
+          parentActive={props.isActive}
+        />
       </li>
     );
   }
@@ -1765,6 +1771,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           {metaLine}
         </div>
       </ThreadHoverCardTrigger>
+      <OwoSubagentGroup
+        environmentId={thread.environmentId}
+        threadId={thread.id}
+        parentActive={props.isActive}
+      />
     </li>
   );
 });
