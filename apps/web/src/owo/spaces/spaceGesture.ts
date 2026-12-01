@@ -1,7 +1,9 @@
-// owo: the sideways-swipe tracker behind spaces, free of the DOM so it can be tested. Pauses and
-// vertical drift mid-swipe don't end it; after a switch, momentum is ignored until the fingers
-// reverse or push again (momentum only slows, a new push speeds up); with nothing that way the
-// list rubber-bands.
+// owo: the sideways-swipe tracker behind spaces, free of the DOM so it can be tested. The desktop
+// app brackets each trackpad scroll (momentum included) with begin and end, so a swipe is exactly
+// one bracket: it switches at most once, and everything after the switch is ignored until the
+// bracket closes, apart from the fingers turning back. Without brackets (web), a quiet gap ends it.
+
+import { isMomentumTail } from "../../components/HistorySwipeNavigation";
 
 export type SwipeDirection = "next" | "previous";
 
@@ -11,12 +13,19 @@ export const SWITCH_DISTANCE = 90;
 const MAX_LEAN_PX = 36;
 /** How far the list can be pulled past the first or last space. */
 export const EDGE_LEAN_PX = 22;
-/** No wheel events for this long ends the swipe. */
-export const GESTURE_END_MS = 220;
 /** Travel past the first or last space before the list starts to give. */
 const EDGE_DEAD_ZONE = 14;
-/** A gap this long (ms) between events means the fingers lifted and came back. */
-const LULL_MS = 70;
+/** Movement before the swipe picks an axis; first events are often diagonal. */
+const AXIS_LOCK_DISTANCE = 8;
+/** Sideways travel must beat vertical by this much to count as a swipe. */
+const HORIZONTAL_DOMINANCE = 1.5;
+/** Without brackets, no wheel events for this long ends the swipe. */
+export const GESTURE_END_MS = 220;
+/** With brackets, a backstop in case an end never arrives. */
+export const BRACKETED_GESTURE_END_MS = 1500;
+/** A reversal after a switch needs this much travel, so jitter doesn't count. */
+const REVERSE_DISTANCE = 6;
+const MOMENTUM_SAMPLES = 5;
 
 export interface SwipeFrame {
   /** px to shift the list: negative is left. */
@@ -36,25 +45,20 @@ function rubberBand(distance: number, limit: number): number {
   return limit * (1 - 1 / (distance / limit + 1));
 }
 
-export function createSpaceGesture() {
-  let travel = 0;
-  let lastAt = Number.NEGATIVE_INFINITY;
-  let lastAbs = 0;
-  let slowing = 0;
-  let active = false;
-  // After a switch (or the edge pull letting go), the push it belongs to and its momentum are
-  // ignored; a lull followed by a new push the same way, or a reversal, starts afresh.
-  let spent: SwipeDirection | null = null;
-  let lull = false;
+type State =
+  | { readonly kind: "idle" }
+  | { readonly kind: "pending"; sumX: number; sumY: number }
+  | { readonly kind: "tracking"; travel: number; deltas: number[] }
+  // Switched (or let go of an edge) in this direction; only a reversal counts until the end.
+  | { readonly kind: "spent"; readonly direction: SwipeDirection; reverse: number }
+  // Vertical scroll: none of it is a swipe.
+  | { readonly kind: "ignored" };
 
-  const reset = () => {
-    travel = 0;
-    lastAbs = 0;
-    slowing = 0;
-    active = false;
-    spent = null;
-    lull = false;
-  };
+export function createSpaceGesture(options: { readonly endAfterMs?: number } = {}) {
+  const endAfterMs = options.endAfterMs ?? GESTURE_END_MS;
+  let state: State = { kind: "idle" };
+  let lastAt = Number.NEGATIVE_INFINITY;
+
   const frame = (partial: Partial<SwipeFrame>): SwipeFrame => ({
     lean: 0,
     progress: 0,
@@ -64,7 +68,39 @@ export function createSpaceGesture() {
     ...partial,
   });
 
+  const track = (
+    tracking: Extract<State, { kind: "tracking" }>,
+    hasSpace: (direction: SwipeDirection) => boolean,
+  ): SwipeFrame => {
+    const direction: SwipeDirection = tracking.travel > 0 ? "next" : "previous";
+    const sign = direction === "previous" ? 1 : -1;
+    if (!hasSpace(direction)) {
+      // Momentum into an edge lets go and eases back instead of holding the list stretched.
+      const along = tracking.deltas.map((delta) => (direction === "next" ? delta : -delta));
+      if (isMomentumTail(along)) {
+        state = { kind: "spent", direction, reverse: 0 };
+        return frame({ settle: true });
+      }
+      tracking.travel = Math.max(-SWITCH_DISTANCE, Math.min(SWITCH_DISTANCE, tracking.travel));
+      const pull = Math.max(0, Math.abs(tracking.travel) - EDGE_DEAD_ZONE);
+      return frame({ lean: sign * rubberBand(pull, EDGE_LEAN_PX) });
+    }
+    const progress = Math.min(1, Math.abs(tracking.travel) / SWITCH_DISTANCE);
+    if (progress >= 1) {
+      state = { kind: "spent", direction, reverse: 0 };
+      return frame({ progress: 1, toward: direction, commit: direction });
+    }
+    return frame({ lean: sign * progress * MAX_LEAN_PX, progress, toward: direction });
+  };
+
   return {
+    /**
+     * The fingers touched the trackpad (desktop only). It can arrive just after this swipe's first
+     * wheel events, so a swipe already being followed carries on.
+     */
+    begin(): void {
+      if (state.kind === "spent" || state.kind === "ignored") state = { kind: "idle" };
+    },
     /**
      * One wheel event. Returns null when it isn't part of a swipe (or is spent momentum), so the
      * caller leaves things as they are.
@@ -75,63 +111,56 @@ export function createSpaceGesture() {
       timeStamp: number,
       hasSpace: (direction: SwipeDirection) => boolean,
     ): SwipeFrame | null {
-      const gap = timeStamp - lastAt;
-      if (gap > GESTURE_END_MS) reset();
-      // Starting takes a clearly sideways push; once going, any sideways movement counts.
-      if (!active && (Math.abs(deltaX) < 2 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.5)) {
-        return null;
-      }
+      if (timeStamp - lastAt > endAfterMs) state = { kind: "idle" };
       lastAt = timeStamp;
-      if (deltaX === 0) return null;
-      active = true;
+      if (state.kind === "idle") state = { kind: "pending", sumX: 0, sumY: 0 };
 
-      const abs = Math.abs(deltaX);
-      const pushing: SwipeDirection = deltaX > 0 ? "next" : "previous";
-      slowing = abs < lastAbs ? slowing + 1 : 0;
-      if (spent !== null) {
-        if (gap > LULL_MS || abs <= 2) lull = true;
-        const freshPush = pushing === spent && lull && abs >= lastAbs + 2;
-        if (pushing === spent && !freshPush) {
-          lastAbs = abs;
+      switch (state.kind) {
+        case "ignored":
           return null;
+        case "pending": {
+          state.sumX += deltaX;
+          state.sumY += deltaY;
+          const { sumX, sumY } = state;
+          if (Math.abs(sumX) + Math.abs(sumY) < AXIS_LOCK_DISTANCE) return null;
+          if (Math.abs(sumX) <= Math.abs(sumY) * HORIZONTAL_DOMINANCE) {
+            state = { kind: "ignored" };
+            return null;
+          }
+          const tracking: State = { kind: "tracking", travel: sumX, deltas: [] };
+          state = tracking;
+          return track(tracking, hasSpace);
         }
-        spent = null;
-        lull = false;
-        travel = 0;
-        slowing = 0;
-      }
-      lastAbs = abs;
-
-      // Pulling against an edge and turning back starts from rest, not from wherever the
-      // (mostly invisible) pull had wound up to.
-      const pulledDirection: SwipeDirection = travel > 0 ? "next" : "previous";
-      if (travel !== 0 && pushing !== pulledDirection && !hasSpace(pulledDirection)) travel = 0;
-
-      travel += deltaX;
-      const direction: SwipeDirection = travel > 0 ? "next" : "previous";
-      const sign = direction === "previous" ? 1 : -1;
-      if (!hasSpace(direction)) {
-        // Momentum into an edge lets go and eases back instead of holding the list stretched.
-        if (slowing >= 3) {
-          spent = direction;
-          travel = 0;
-          return frame({ settle: true });
+        case "spent": {
+          // Momentum only ever carries on the way it was going; travel back is the fingers.
+          const back = state.direction === "next" ? -deltaX : deltaX;
+          state.reverse = back > 0 ? state.reverse + back : 0;
+          if (state.reverse < REVERSE_DISTANCE) return null;
+          const tracking: State = {
+            kind: "tracking",
+            travel: state.direction === "next" ? -state.reverse : state.reverse,
+            deltas: [],
+          };
+          state = tracking;
+          return track(tracking, hasSpace);
         }
-        travel = Math.max(-SWITCH_DISTANCE, Math.min(SWITCH_DISTANCE, travel));
-        const pull = Math.max(0, Math.abs(travel) - EDGE_DEAD_ZONE);
-        return frame({ lean: sign * rubberBand(pull, EDGE_LEAN_PX) });
+        case "tracking": {
+          if (deltaX === 0) return null;
+          // Turning back from an edge pull starts from rest, not from the (mostly hidden) pull.
+          const pulled: SwipeDirection = state.travel > 0 ? "next" : "previous";
+          if (Math.sign(deltaX) !== Math.sign(state.travel) && !hasSpace(pulled)) state.travel = 0;
+          state.travel += deltaX;
+          state.deltas = [...state.deltas.slice(1 - MOMENTUM_SAMPLES), deltaX];
+          return track(state, hasSpace);
+        }
       }
-      const progress = Math.min(1, Math.abs(travel) / SWITCH_DISTANCE);
-      if (progress >= 1) {
-        spent = direction;
-        travel = 0;
-        return frame({ progress: 1, toward: direction, commit: direction });
-      }
-      return frame({ lean: sign * progress * MAX_LEAN_PX, progress, toward: direction });
     },
     /** Whether a swipe is under way (including its ignored momentum after a switch). */
-    isActive: () => active,
-    /** The swipe ended (no events for GESTURE_END_MS). */
-    end: reset,
+    isActive: () => state.kind === "tracking" || state.kind === "spent",
+    /** The swipe ended: the bracket closed, or the quiet gap ran out. */
+    end(): void {
+      state = { kind: "idle" };
+      lastAt = Number.NEGATIVE_INFINITY;
+    },
   };
 }

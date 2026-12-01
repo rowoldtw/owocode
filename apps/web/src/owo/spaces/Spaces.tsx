@@ -4,7 +4,7 @@
 // the space being swiped towards, filling up as the swipe nears the switch point. Crossing it
 // switches with a haptic tick; swiping the other way right after goes straight back, without
 // lifting. Past the first or last space the list gives a little, like a rubber band. The swipe
-// itself is tracked by spaceGesture.ts. A space is upstream's sidebar project scope narrowed to one project ("All" clears
+// itself is tracked by spaceGesture.ts, using the desktop's trackpad begin/end signals when present. A space is upstream's sidebar project scope narrowed to one project ("All" clears
 // it), so search, reveal and everything else that respects the scope keep working.
 import { useGT } from "gt-react";
 import { ArrowLeftIcon, ArrowRightIcon, LayersIcon } from "lucide-react";
@@ -20,7 +20,12 @@ import {
 import { ProjectFavicon } from "../../components/ProjectFavicon";
 import { performOwoHaptic } from "../haptics";
 import { ALL_SPACE, nextSpaceKey } from "./spaceOrder";
-import { createSpaceGesture, GESTURE_END_MS, type SwipeDirection } from "./spaceGesture";
+import {
+  BRACKETED_GESTURE_END_MS,
+  createSpaceGesture,
+  GESTURE_END_MS,
+  type SwipeDirection,
+} from "./spaceGesture";
 
 type Project = ComponentProps<typeof ProjectFavicon>["project"];
 type Direction = SwipeDirection;
@@ -100,7 +105,10 @@ export function OwoSpaces(props: {
   useEffect(() => {
     // Listened for on the document and checked against the list at event time: the sidebar can
     // replace its list element after mount, which would strand a listener attached to it.
-    const gesture = createSpaceGesture();
+    const bridge = window.desktopBridge;
+    const bracketed = bridge !== undefined;
+    const endAfterMs = bracketed ? BRACKETED_GESTURE_END_MS : GESTURE_END_MS;
+    const gesture = createSpaceGesture({ endAfterMs });
     let endTimer = 0;
     let pillTimer = 0;
     let settleTimer = 0;
@@ -112,6 +120,11 @@ export function OwoSpaces(props: {
       pillRef.current?.style.setProperty("--owo-space-progress", String(progress));
     };
     const endGesture = () => {
+      window.clearTimeout(endTimer);
+      if (!gesture.isActive()) {
+        gesture.end();
+        return;
+      }
       gesture.end();
       const list = listRef.current;
       if (list !== null) {
@@ -139,7 +152,7 @@ export function OwoSpaces(props: {
       // otherwise that momentum would outlast the swipe and start a new one.
       if (gesture.isActive()) {
         window.clearTimeout(endTimer);
-        endTimer = window.setTimeout(endGesture, GESTURE_END_MS);
+        endTimer = window.setTimeout(endGesture, endAfterMs);
       }
       if (frame === null) return;
       // Follow the fingers directly: a settle transition left over from a pause would drag.
@@ -167,8 +180,12 @@ export function OwoSpaces(props: {
       );
     };
     document.addEventListener("wheel", onWheel, { passive: true });
+    const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => gesture.begin());
+    const unsubscribeEnd = bridge?.onTrackpadScrollEnd(endGesture);
     return () => {
       document.removeEventListener("wheel", onWheel);
+      unsubscribeBegin?.();
+      unsubscribeEnd?.();
       window.clearTimeout(endTimer);
       window.clearTimeout(pillTimer);
       window.clearTimeout(settleTimer);
