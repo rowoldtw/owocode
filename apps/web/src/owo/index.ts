@@ -1,0 +1,11 @@
+// owo: entry point for owo-only renderer changes. main.tsx imports this once.
+import "./owo.css";
+
+import { isElectron } from "../env";
+import { isMacPlatform } from "../lib/utils";
+
+// The desktop window draws native vibrancy on macOS (apps/desktop/src/owo/vibrancy.ts).
+// This attribute turns on the layout that lets it show through.
+if (typeof document !== "undefined" && isElectron && isMacPlatform(navigator.platform)) {
+  document.documentElement.dataset.owoVibrancy = "";
+}

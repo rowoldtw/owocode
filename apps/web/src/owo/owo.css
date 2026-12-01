@@ -1,0 +1,78 @@
+/*
+ * owo: Dia-style window. The sidebar sits straight on the window's native vibrancy, and the
+ * page is a rounded card beside it that the sidebar's material wraps around.
+ *
+ * Two translucency levels over one material. Themes can tune them in their custom CSS:
+ *   :root { --owo-sidebar-tint: 30%; --owo-card-tint: 85%; --owo-gap: 6px; --owo-radius: 14px; }
+ */
+
+:root {
+  --owo-sidebar-tint: 38%;
+  --owo-card-tint: 90%;
+  --owo-gap: 8px;
+  --owo-radius: 12px;
+  --owo-card-edge: rgb(0 0 0 / 0.08);
+  --owo-card-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 24px rgb(0 0 0 / 0.08);
+}
+:root.dark {
+  --owo-sidebar-tint: 32%;
+  --owo-card-tint: 88%;
+  --owo-card-edge: rgb(255 255 255 / 0.08);
+  --owo-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 28px rgb(0 0 0 / 0.35);
+}
+
+/* Let the native material through everything behind the sidebar and card. */
+html[data-owo-vibrancy],
+html[data-owo-vibrancy] body,
+html[data-owo-vibrancy] #root,
+html[data-owo-vibrancy] [data-slot="sidebar-wrapper"] {
+  background-color: transparent !important;
+}
+
+/* Sidebar: no panel of its own, just a light tint on the material. */
+html[data-owo-vibrancy] [data-slot="sidebar-inner"] {
+  background-color: color-mix(
+    in srgb,
+    var(--sidebar) var(--owo-sidebar-tint),
+    transparent
+  ) !important;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-container"] {
+  border-color: transparent !important;
+}
+
+/* Page: a rounded card the sidebar curves around. */
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
+  margin: var(--owo-gap) var(--owo-gap) var(--owo-gap) 0;
+  height: calc(100dvh - 2 * var(--owo-gap)) !important;
+  border-radius: var(--owo-radius);
+  overflow: hidden;
+  isolation: isolate;
+  background-color: color-mix(
+    in srgb,
+    var(--background) var(--owo-card-tint),
+    transparent
+  ) !important;
+  box-shadow:
+    0 0 0 0.5px var(--owo-card-edge),
+    var(--owo-card-shadow);
+}
+
+/* With the sidebar hidden, the card keeps an even gap on every side. */
+html[data-owo-vibrancy]:has([data-slot="sidebar"][data-state="collapsed"])
+  [data-slot="sidebar-inset"],
+html[data-owo-vibrancy]:not(:has([data-slot="sidebar"])) [data-slot="sidebar-inset"] {
+  margin-left: var(--owo-gap);
+}
+
+/* The strip above the card is window chrome, so it should drag the window. */
+html[data-owo-vibrancy] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--owo-gap);
+  -webkit-app-region: drag;
+  app-region: drag;
+  pointer-events: none;
+  z-index: 0;
+}
