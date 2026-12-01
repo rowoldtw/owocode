@@ -236,7 +236,7 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
       calc(var(--owo-bar-h) + var(--owo-corner)) / var(--owo-corner-br)
       calc(100% - var(--owo-bar-h) - var(--owo-corner) - var(--owo-corner-br)) no-repeat;
 }
-html[data-owo-vibrancy]
+html[data-owo-vibrancy]:not([data-owo-autohide-panels])
   [data-slot="sidebar-inset"]:has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
   :has(> [data-chat-header]):not(:has(> .grid-rows-\[1fr\] [data-terminal-owner="drawer"])) {
   --owo-corner-br: var(--owo-radius);
@@ -706,6 +706,71 @@ html[data-owo-vibrancy]
   [data-panel-animations="true"]
   .grid-rows-\[0fr\]:has(> * > [data-terminal-owner="drawer"])::after {
   transition: opacity 0s linear var(--panel-animation-duration);
+}
+
+/* Auto-hide terminal and side panel (Settings → Labs → OwO): each floats over the chat, tucked
+   against its window edge with a 12px strip showing, and slides out on hover or while it has
+   focus. Like the top bar it lingers briefly after the pointer leaves. Maximized and non-inline
+   panels are left alone. */
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  overflow: clip;
+  border-start-start-radius: var(--owo-radius);
+  border-end-start-radius: var(--owo-radius);
+  /* solid: floating over the chat, a see-through panel shows the messages under it */
+  background-color: var(--background) !important;
+  box-shadow: var(--owo-card-shadow);
+  translate: calc(100% - 0.75rem) 0;
+  transition: translate 220ms var(--owo-ease) 400ms;
+}
+html[data-owo-autohide-panels]
+  [data-panel-animations="true"]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] {
+  transition:
+    translate 220ms var(--owo-ease) 400ms,
+    width var(--panel-animation-duration) var(--owo-ease);
+}
+html[data-owo-autohide-panels] :has(> .grid > * > [data-terminal-owner="drawer"]) {
+  position: relative;
+}
+html[data-owo-autohide-panels] .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  overflow-clip-margin: 0;
+  border-start-start-radius: var(--owo-radius);
+  border-start-end-radius: var(--owo-radius);
+  box-shadow: var(--owo-card-shadow);
+  translate: 0 calc(100% - 0.75rem);
+  transition: translate 220ms var(--owo-ease) 400ms;
+}
+html[data-owo-autohide-panels]
+  [data-panel-animations="true"]
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
+  transition:
+    translate 220ms var(--owo-ease) 400ms,
+    height var(--panel-animation-duration) var(--owo-ease);
+}
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:is(
+    :hover,
+    :focus-within
+  ),
+html[data-owo-autohide-panels]
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):is(:hover, :focus-within) {
+  translate: 0 0;
+  transition-delay: 0s;
+}
+html[data-owo-autohide-panels] .grid:has(> * > [data-terminal-owner="drawer"])::before,
+html[data-owo-autohide-panels] .grid:has(> * > [data-terminal-owner="drawer"])::after {
+  display: none;
 }
 
 /* Settings → Labs → OwO. "Rounded frame" off: square edges, no curves, no depth, plain

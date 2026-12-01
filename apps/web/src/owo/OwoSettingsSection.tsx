@@ -56,6 +56,20 @@ export function OwoSettingsSection() {
           />
         }
       />
+      <SettingsRow
+        devicePreference
+        title={gt("Auto-hide terminal and side panel")}
+        description={gt(
+          "Tuck the terminal and side panel against the window edge, over the chat, until you move the pointer onto them.",
+        )}
+        control={
+          <Switch
+            checked={settings.autoHidePanels}
+            onCheckedChange={(checked) => updateOwoSettings({ autoHidePanels: Boolean(checked) })}
+            aria-label={gt("Auto-hide terminal and side panel")}
+          />
+        }
+      />
     </SettingsSection>
   );
 }
