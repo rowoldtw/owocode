@@ -49,9 +49,9 @@ describe("createSpaceGesture", () => {
     expect(commits(frames)).toEqual(["next", "previous"]);
   });
 
-  it("treats a fresh push the same way during momentum as a new swipe", () => {
+  it("treats a fresh push the same way after the momentum dies down as a new swipe", () => {
     const gesture = createSpaceGesture();
-    const { frames } = swipe(gesture, [50, 50, 20, 10, 6, 20, 40, 40, 40], 0);
+    const { frames } = swipe(gesture, [50, 50, 20, 10, 4, 2, 6, 20, 40, 40, 40], 0);
     expect(commits(frames)).toEqual(["next", "next"]);
   });
 
@@ -85,5 +85,35 @@ describe("createSpaceGesture", () => {
     const { end } = swipe(gesture, [SWITCH_DISTANCE / 2], 0);
     const { frames } = swipe(gesture, [SWITCH_DISTANCE / 2 - 1], end + GESTURE_END_MS + 1);
     expect(commits(frames)).toEqual([]);
+  });
+});
+
+describe("createSpaceGesture edges and momentum", () => {
+  const onlyPrevious = (d: "next" | "previous") => d === "previous";
+
+  it("doesn't pull at the edge for a nudge", () => {
+    const gesture = createSpaceGesture();
+    const { frames } = swipe(gesture, [6, 6], 0, onlyPrevious);
+    expect(Math.abs(frames.at(-1)?.lean ?? 1)).toBe(0);
+  });
+
+  it("lets go of the edge when momentum carries into it", () => {
+    const gesture = createSpaceGesture();
+    const { frames } = swipe(gesture, [20, 20, 18, 14, 10, 7, 5, 3, 2, 1], 0, onlyPrevious);
+    expect(frames.some((frame) => frame?.settle)).toBe(true);
+    // the rest of that momentum is ignored
+    expect(frames.at(-1)).toBeNull();
+  });
+
+  it("turns straight back from an edge pull", () => {
+    const gesture = createSpaceGesture();
+    const { frames } = swipe(gesture, [40, 40, 40, 40, -30, -30, -30], 0, onlyPrevious);
+    expect(commits(frames)).toEqual(["previous"]);
+  });
+
+  it("doesn't let continued pushing after a switch count as a new swipe", () => {
+    const gesture = createSpaceGesture();
+    const { frames } = swipe(gesture, [45, 45, 10, 25, 8, 30, 12, 35], 0);
+    expect(commits(frames)).toEqual(["next"]);
   });
 });

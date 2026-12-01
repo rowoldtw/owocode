@@ -169,43 +169,81 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
   background-color: transparent !important;
 }
 
-/* Side-by-side panes: the top bar and the right panel (a sub-agent, diff, browser…) form one
-   frame around the chat, which stays a translucent card with every corner rounded. The panel is
-   the same card material, its tab bar lines up with the chat's top bar, and it casts a soft
-   shadow onto the chat. */
-/* (The attribute is doubled to outrank the rule above that clears inner page backgrounds.) */
-html[data-owo-vibrancy]
-  [data-slot="sidebar-inset"]
-  [data-workspace-area="panel"][data-workspace-area] {
-  z-index: 1;
-  border-left-color: transparent !important;
-  background-color: color-mix(
-    in srgb,
-    var(--background) var(--owo-card-tint),
-    transparent
-  ) !important;
-  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
-}
-:root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
-  box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.6);
-}
-/* On chat pages the card's tint moves from the page onto the chat column (the column holding the
-   top bar, messages and terminal), so the column can round its own bottom-right corner where it
-   meets the panel and let the window's glass show there, like the bottom-left into the sidebar.
-   With the terminal open the column runs into the terminal instead and stays square. The column
-   also never scrolls: it only overflowed for a moment while the terminal slid, flashing a
-   scrollbar that shifted everything. */
+/* Chat pages are a solid top bar over separate cards: the chat, the side panel (a sub-agent,
+   diff, browser…) and the terminal. The bar curves down into each card, and wherever cards meet
+   each other or the window edge their corners round into the glass, the same as the chat's
+   corners into the sidebar. The page itself is clear; the column holding the bar, chat and
+   terminal paints only the bar's solid strip, so the bar and its curves are one material on
+   every chat page. The column never scrolls (it used to overflow for a moment while the
+   terminal slid, flashing a scrollbar that shifted everything). */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"]:has([data-chat-header]) {
   background-color: transparent !important;
 }
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
   overflow-y: hidden;
+  background: linear-gradient(var(--background), var(--background)) top / 100%
+    var(--workspace-topbar-height) no-repeat;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-chat-header] + * {
   background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
 }
+html[data-owo-vibrancy] [data-panel-animations="true"] [data-chat-header] + * {
+  transition: border-radius var(--panel-animation-duration) ease-out;
+}
+/* The chat's bottom corners: into the glass beside the panel and above the terminal. */
 html[data-owo-vibrancy]
   [data-slot="sidebar-inset"]:has([data-workspace-area="panel"])
-  :has(> [data-chat-header]):not(:has(> .grid-rows-\[1fr\] [data-terminal-owner="drawer"])) {
+  [data-chat-header]
+  + * {
   border-end-end-radius: var(--owo-radius);
+}
+html[data-owo-vibrancy]
+  :has(> .grid-rows-\[1fr\] [data-terminal-owner="drawer"])
+  > [data-chat-header]
+  + * {
+  border-end-start-radius: var(--owo-radius);
+  border-end-end-radius: var(--owo-radius);
+}
+/* The panel: the bar runs across its top, its card hangs from the bar like the chat's, and its
+   bottom-left rounds into the glass beside the chat. It casts a soft shadow onto the chat, below
+   the bar. (The attribute is doubled to outrank the rule that clears inner page backgrounds.) */
+html[data-owo-vibrancy]
+  [data-slot="sidebar-inset"]
+  [data-workspace-area="panel"][data-workspace-area] {
+  z-index: 1;
+  border-left-color: transparent !important;
+  border-end-start-radius: var(--owo-radius);
+  background:
+    linear-gradient(var(--background), var(--background)) top / 100% var(--workspace-topbar-height)
+      no-repeat,
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--owo-radius) - 0.5px),
+        var(--background) var(--owo-radius)
+      )
+      left 0 top var(--workspace-topbar-height) / var(--owo-radius) var(--owo-radius) no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--owo-radius) - 0.5px),
+        var(--background) var(--owo-radius)
+      )
+      right 0 top var(--workspace-topbar-height) / var(--owo-radius) var(--owo-radius) no-repeat,
+    color-mix(in srgb, var(--background) var(--owo-card-tint), transparent) !important;
+  /* under its (transparent) left border too, or the bar shows a 1px seam */
+  background-origin: border-box !important;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--workspace-topbar-height) + var(--owo-radius));
+  bottom: var(--owo-radius);
+  left: 0;
+  width: 1px;
+  box-shadow: -10px 0 24px -14px rgb(0 0 0 / 0.22);
+  pointer-events: none;
+}
+:root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::before {
+  box-shadow: -10px 0 24px -14px rgb(0 0 0 / 0.6);
 }
 
 /* ── Window controls ────────────────────────────────────────────────────────────────────── */
@@ -588,64 +626,27 @@ html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region {
   padding-top: 0.25rem;
 }
 
-/* The terminal drawer joins the frame like the side panel: solid page color, no hairline, and
-   curves at its top corners so the chat page's bottom corners round into it. The drawer sits in
-   two clipping wrappers (for its open/close animation); while open they let the curves out. */
-html[data-owo-vibrancy] .grid-rows-\[1fr\]:has(> * > [data-terminal-owner="drawer"]),
-html[data-owo-vibrancy] .grid-rows-\[1fr\] > :has(> [data-terminal-owner="drawer"]) {
-  overflow-clip-margin: var(--owo-radius);
-}
+/* The terminal is its own solid card under the chat: no hairline, top corners rounded into the
+   glass. (It used to paint the chat's bottom curves itself, from outside its clipping wrappers;
+   those popped in and out at the start of every slide.) */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
-  overflow: visible;
   border-top-color: transparent !important;
-  background-color: var(--background) !important;
-}
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::before,
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--owo-radius));
-  width: var(--owo-radius);
-  height: var(--owo-radius);
-  background-color: var(--background);
-  pointer-events: none;
-}
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::before {
-  left: 0;
-  mask-image: radial-gradient(
-    circle at 100% 0,
-    transparent calc(var(--owo-radius) - 0.5px),
-    #000 var(--owo-radius)
-  );
-}
-html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
-  right: 0;
-  mask-image: radial-gradient(
-    circle at 0 0,
-    transparent calc(var(--owo-radius) - 0.5px),
-    #000 var(--owo-radius)
-  );
+  border-start-start-radius: var(--owo-radius);
+  border-start-end-radius: var(--owo-radius);
 }
 
 /* Settings → Labs → OwO. "Rounded frame" off: square edges, no curves, no depth, plain
    dividers. "Window transparency" off: solid sidebar and pages over the glass. */
-html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::before,
-html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::after,
-html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::before,
-html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::after {
-  display: none;
-}
-html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"],
-html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
+html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] {
+  --owo-radius: 0px;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-html[data-owo-vibrancy][data-owo-flat] [data-chat-header] + * :has(> .messages-timeline-scroll) {
-  --owo-corner: 0px;
+html[data-owo-vibrancy][data-owo-flat] [data-workspace-area="panel"]::before {
+  display: none;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
   border-left-color: var(--border) !important;
-  box-shadow: none;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-thread-terminal-drawer] {
   border-top-color: var(--border) !important;

@@ -13,6 +13,10 @@ const MAX_LEAN_PX = 36;
 export const EDGE_LEAN_PX = 22;
 /** No wheel events for this long ends the swipe. */
 export const GESTURE_END_MS = 220;
+/** Travel past the first or last space before the list starts to give. */
+const EDGE_DEAD_ZONE = 14;
+/** A gap this long (ms) between events means the fingers lifted and came back. */
+const LULL_MS = 70;
 
 export interface SwipeFrame {
   /** px to shift the list: negative is left. */
@@ -23,6 +27,8 @@ export interface SwipeFrame {
   readonly toward: SwipeDirection | null;
   /** Set on the event that switches. */
   readonly commit: SwipeDirection | null;
+  /** Ease the list back rather than snapping it (the edge pull let go). */
+  readonly settle: boolean;
 }
 
 /** Apple-style rubber band: follows at first, then stiffens towards `limit`. */
@@ -34,15 +40,29 @@ export function createSpaceGesture() {
   let travel = 0;
   let lastAt = Number.NEGATIVE_INFINITY;
   let lastAbs = 0;
+  let slowing = 0;
   let active = false;
+  // After a switch (or the edge pull letting go), the push it belongs to and its momentum are
+  // ignored; a lull followed by a new push the same way, or a reversal, starts afresh.
   let spent: SwipeDirection | null = null;
+  let lull = false;
 
   const reset = () => {
     travel = 0;
     lastAbs = 0;
+    slowing = 0;
     active = false;
     spent = null;
+    lull = false;
   };
+  const frame = (partial: Partial<SwipeFrame>): SwipeFrame => ({
+    lean: 0,
+    progress: 0,
+    toward: null,
+    commit: null,
+    settle: false,
+    ...partial,
+  });
 
   return {
     /**
@@ -55,50 +75,62 @@ export function createSpaceGesture() {
       timeStamp: number,
       hasSpace: (direction: SwipeDirection) => boolean,
     ): SwipeFrame | null {
-      if (timeStamp - lastAt > GESTURE_END_MS) reset();
+      const gap = timeStamp - lastAt;
+      if (gap > GESTURE_END_MS) reset();
       // Starting takes a clearly sideways push; once going, any sideways movement counts.
-      if (!active && Math.abs(deltaX) <= Math.abs(deltaY) * 1.2) return null;
-      if (deltaX === 0) {
-        lastAt = timeStamp;
+      if (!active && (Math.abs(deltaX) < 2 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.5)) {
         return null;
       }
-      active = true;
       lastAt = timeStamp;
+      if (deltaX === 0) return null;
+      active = true;
 
       const abs = Math.abs(deltaX);
       const pushing: SwipeDirection = deltaX > 0 ? "next" : "previous";
+      slowing = abs < lastAbs ? slowing + 1 : 0;
       if (spent !== null) {
-        const freshPush = pushing === spent && abs > lastAbs * 1.5 + 3;
+        if (gap > LULL_MS || abs <= 2) lull = true;
+        const freshPush = pushing === spent && lull && abs >= lastAbs + 2;
         if (pushing === spent && !freshPush) {
           lastAbs = abs;
           return null;
         }
         spent = null;
+        lull = false;
         travel = 0;
+        slowing = 0;
       }
       lastAbs = abs;
+
+      // Pulling against an edge and turning back starts from rest, not from wherever the
+      // (mostly invisible) pull had wound up to.
+      const pulledDirection: SwipeDirection = travel > 0 ? "next" : "previous";
+      if (travel !== 0 && pushing !== pulledDirection && !hasSpace(pulledDirection)) travel = 0;
 
       travel += deltaX;
       const direction: SwipeDirection = travel > 0 ? "next" : "previous";
       const sign = direction === "previous" ? 1 : -1;
       if (!hasSpace(direction)) {
-        // Keep the pull bounded so coming back doesn't take forever.
-        travel = Math.max(-SWITCH_DISTANCE * 3, Math.min(SWITCH_DISTANCE * 3, travel));
-        return {
-          lean: sign * rubberBand(Math.abs(travel), EDGE_LEAN_PX),
-          progress: 0,
-          toward: null,
-          commit: null,
-        };
+        // Momentum into an edge lets go and eases back instead of holding the list stretched.
+        if (slowing >= 3) {
+          spent = direction;
+          travel = 0;
+          return frame({ settle: true });
+        }
+        travel = Math.max(-SWITCH_DISTANCE, Math.min(SWITCH_DISTANCE, travel));
+        const pull = Math.max(0, Math.abs(travel) - EDGE_DEAD_ZONE);
+        return frame({ lean: sign * rubberBand(pull, EDGE_LEAN_PX) });
       }
       const progress = Math.min(1, Math.abs(travel) / SWITCH_DISTANCE);
       if (progress >= 1) {
         spent = direction;
         travel = 0;
-        return { lean: 0, progress: 1, toward: direction, commit: direction };
+        return frame({ progress: 1, toward: direction, commit: direction });
       }
-      return { lean: sign * progress * MAX_LEAN_PX, progress, toward: direction, commit: null };
+      return frame({ lean: sign * progress * MAX_LEAN_PX, progress, toward: direction });
     },
+    /** Whether a swipe is under way (including its ignored momentum after a switch). */
+    isActive: () => active,
     /** The swipe ended (no events for GESTURE_END_MS). */
     end: reset,
   };

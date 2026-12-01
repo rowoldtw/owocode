@@ -135,13 +135,25 @@ export function OwoSpaces(props: {
         event.timeStamp,
         (direction) => targetFor(direction) !== null,
       );
+      // Every event of the swipe keeps it alive, including momentum ignored after a switch;
+      // otherwise that momentum would outlast the swipe and start a new one.
+      if (gesture.isActive()) {
+        window.clearTimeout(endTimer);
+        endTimer = window.setTimeout(endGesture, GESTURE_END_MS);
+      }
       if (frame === null) return;
-      window.clearTimeout(endTimer);
-      endTimer = window.setTimeout(endGesture, GESTURE_END_MS);
       // Follow the fingers directly: a settle transition left over from a pause would drag.
       const list = listRef.current;
       if (list?.dataset.owoSpaceSettling !== undefined) delete list.dataset.owoSpaceSettling;
       window.clearTimeout(pillTimer);
+      if (frame.settle && list) {
+        list.dataset.owoSpaceSettling = "";
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(
+          () => delete list.dataset.owoSpaceSettling,
+          ENTER_ANIMATION_MS,
+        );
+      }
       lean(frame.lean, frame.progress);
       if (frame.commit !== null) {
         commit(frame.commit);
