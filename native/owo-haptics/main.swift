@@ -10,7 +10,8 @@ typealias CreateFromDeviceID = @convention(c) (UInt64) -> Unmanaged<CFTypeRef>?
 typealias Open = @convention(c) (CFTypeRef) -> Int32
 typealias Actuate = @convention(c) (CFTypeRef, Int32, UInt32, Float, Float) -> Int32
 
-let defaultActuation: Int32 = 6
+// Actuation patterns (as HapticKey names them): 3 weak, 4 medium, 6 strong.
+let defaultActuation: Int32 = 3
 
 func multitouchDeviceIDs() -> [UInt64] {
   var iterator: io_iterator_t = 0

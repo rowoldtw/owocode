@@ -30,6 +30,19 @@ export const stageOwoMacIconComposerProject = Effect.fn("owo.stageMacIconCompose
   },
 );
 
+/** The stable DMG's background carries the OwO mark instead of T3's (nightly keeps upstream's). */
+export const stageOwoDmgBackground = Effect.fn("owo.stageDmgBackground")(function* (
+  repoRoot: string,
+  stageResourcesDir: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* fs.copyFile(
+    path.join(repoRoot, "assets/owo/dmg-background.svg"),
+    path.join(stageResourcesDir, "dmg", "dmg-background-latest.svg"),
+  );
+});
+
 /** Points the app at the staged Icon Composer project and rebrands the permission prompts. */
 export function applyOwoMacConfig(mac: Record<string, unknown>): void {
   mac.icon = STAGED_ICON_COMPOSER_PROJECT;

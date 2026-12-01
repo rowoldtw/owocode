@@ -36,6 +36,7 @@ import {
   stageOwoMacIconComposerProject,
   OWO_MAC_EXTRA_RESOURCES,
   owoHapticsBuildArgs,
+  stageOwoDmgBackground,
 } from "./lib/owo-build.ts";
 import {
   BRAND_ASSET_PATHS,
@@ -3866,6 +3867,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     }
   }
   if (options.platform === "mac" && options.target === "dmg") {
+    yield* stageOwoDmgBackground(repoRoot, stageResourcesDir);
     yield* stageDesktopDmgBackground(
       stageResourcesDir,
       resolveDesktopUpdateChannel(appVersion),

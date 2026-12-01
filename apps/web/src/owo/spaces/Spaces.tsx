@@ -3,7 +3,8 @@
 // thread list moves to the next or previous one. The list follows the fingers and a pill names
 // the space being swiped towards, filling up as the swipe nears the switch point. Crossing it
 // switches with a haptic tick; swiping the other way right after goes straight back, without
-// lifting. A space is upstream's sidebar project scope narrowed to one project ("All" clears
+// lifting. Past the first or last space the list gives a little, like a rubber band. The swipe
+// itself is tracked by spaceGesture.ts. A space is upstream's sidebar project scope narrowed to one project ("All" clears
 // it), so search, reveal and everything else that respects the scope keep working.
 import { useGT } from "gt-react";
 import { ArrowLeftIcon, ArrowRightIcon, LayersIcon } from "lucide-react";
@@ -19,9 +20,10 @@ import {
 import { ProjectFavicon } from "../../components/ProjectFavicon";
 import { performOwoHaptic } from "../haptics";
 import { ALL_SPACE, nextSpaceKey } from "./spaceOrder";
+import { createSpaceGesture, GESTURE_END_MS, type SwipeDirection } from "./spaceGesture";
 
 type Project = ComponentProps<typeof ProjectFavicon>["project"];
-type Direction = "next" | "previous";
+type Direction = SwipeDirection;
 
 interface Space {
   /** The project scope key, or ALL_SPACE. */
@@ -30,12 +32,6 @@ interface Space {
   readonly project: Project | null;
 }
 
-/** Sideways wheel travel (px) that switches a space. */
-const SWITCH_DISTANCE = 90;
-/** How far the list leans with the fingers before switching. */
-const MAX_LEAN_PX = 36;
-/** No wheel events for this long ends the gesture. */
-const GESTURE_END_MS = 140;
 const ENTER_ANIMATION_MS = 260;
 const PILL_LINGER_MS = 900;
 
@@ -72,15 +68,23 @@ export function OwoSpaces(props: {
     const key = nextSpaceKey(keys, activeKey, direction);
     return spaces.find((space) => space.key === key) ?? null;
   });
-  const showToward = useEffectEvent((direction: Direction): boolean => {
-    const space = targetFor(direction);
-    setPill(space === null ? { kind: "hidden" } : { kind: "toward", space, direction });
-    return space !== null;
+  const showPill = useEffectEvent((next: Pill) => {
+    setPill((current) =>
+      current.kind === next.kind &&
+      (current.kind === "hidden" ||
+        (next.kind !== "hidden" &&
+          current.space.key === next.space.key &&
+          (current.kind !== "toward" ||
+            (next.kind === "toward" && current.direction === next.direction))))
+        ? current
+        : next,
+    );
   });
   const commit = useEffectEvent((direction: Direction) => {
     const space = targetFor(direction);
     if (space === null) return;
     performOwoHaptic();
+    showPill({ kind: "arrived", space });
     const list = listRef.current;
     if (list !== null) {
       list.dataset.owoSpaceEnter = direction;
@@ -88,82 +92,74 @@ export function OwoSpaces(props: {
         if (list.dataset.owoSpaceEnter === direction) delete list.dataset.owoSpaceEnter;
       }, ENTER_ANIMATION_MS);
     }
-    setPill({ kind: "arrived", space });
-    onScopeKeysChange(space.key === ALL_SPACE ? [] : [space.key]);
+    // Let the tick and the pill land before the sidebar re-renders the new space's threads.
+    window.setTimeout(() => onScopeKeysChange(space.key === ALL_SPACE ? [] : [space.key]), 0);
   });
-  const hidePill = useEffectEvent(() => setPill({ kind: "hidden" }));
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks horizontal trackpad swipes over the sidebar's thread list while mounted
   useEffect(() => {
     // Listened for on the document and checked against the list at event time: the sidebar can
     // replace its list element after mount, which would strand a listener attached to it.
-    let travel = 0;
-    let lastEventAt = Number.NEGATIVE_INFINITY;
-    // After a switch, the rest of that push (and its momentum) is ignored until the fingers
-    // reverse, which starts a fresh swipe back.
-    let spentDirection: Direction | null = null;
+    const gesture = createSpaceGesture();
     let endTimer = 0;
     let pillTimer = 0;
+    let settleTimer = 0;
 
-    const lean = (progress: number, direction: Direction | null) => {
+    const lean = (px: number, progress: number) => {
       const list = listRef.current;
-      const sign = direction === "previous" ? 1 : -1;
-      list?.style.setProperty("--owo-space-lean", `${sign * progress * MAX_LEAN_PX}px`);
+      list?.style.setProperty("--owo-space-lean", `${px}px`);
       list?.style.setProperty("--owo-space-progress", String(progress));
       pillRef.current?.style.setProperty("--owo-space-progress", String(progress));
     };
-    const settle = () => {
-      const list = listRef.current;
-      if (list !== null) list.dataset.owoSpaceSettling = "";
-      lean(0, null);
-      window.setTimeout(() => {
-        if (list !== null) delete list.dataset.owoSpaceSettling;
-      }, ENTER_ANIMATION_MS);
-    };
     const endGesture = () => {
-      travel = 0;
-      spentDirection = null;
-      settle();
+      gesture.end();
+      const list = listRef.current;
+      if (list !== null) {
+        list.dataset.owoSpaceSettling = "";
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(
+          () => delete list.dataset.owoSpaceSettling,
+          ENTER_ANIMATION_MS,
+        );
+      }
+      lean(0, 0);
       window.clearTimeout(pillTimer);
-      pillTimer = window.setTimeout(hidePill, PILL_LINGER_MS);
+      pillTimer = window.setTimeout(() => showPill({ kind: "hidden" }), PILL_LINGER_MS);
     };
 
     const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       if (!(event.target instanceof Node) || !listRef.current?.contains(event.target)) return;
-      if (event.timeStamp - lastEventAt > GESTURE_END_MS) {
-        travel = 0;
-        spentDirection = null;
-      }
-      lastEventAt = event.timeStamp;
+      const frame = gesture.wheel(
+        event.deltaX,
+        event.deltaY,
+        event.timeStamp,
+        (direction) => targetFor(direction) !== null,
+      );
+      if (frame === null) return;
       window.clearTimeout(endTimer);
       endTimer = window.setTimeout(endGesture, GESTURE_END_MS);
-
-      const pushing: Direction = event.deltaX > 0 ? "next" : "previous";
-      if (spentDirection !== null) {
-        if (pushing === spentDirection) return;
-        spentDirection = null;
-        travel = 0;
-      }
-      travel += event.deltaX;
-      const direction: Direction = travel > 0 ? "next" : "previous";
-      const hasTarget = showToward(direction);
+      // Follow the fingers directly: a settle transition left over from a pause would drag.
+      const list = listRef.current;
+      if (list?.dataset.owoSpaceSettling !== undefined) delete list.dataset.owoSpaceSettling;
       window.clearTimeout(pillTimer);
-      // At either end the list only gives a little, like a rubber band.
-      const progress = Math.min(1, Math.abs(travel) / SWITCH_DISTANCE);
-      lean(hasTarget ? progress : progress * 0.25, direction);
-      if (hasTarget && progress >= 1) {
-        commit(direction);
-        spentDirection = direction;
-        travel = 0;
-        settle();
+      lean(frame.lean, frame.progress);
+      if (frame.commit !== null) {
+        commit(frame.commit);
+        return;
       }
+      const space = frame.toward === null ? null : targetFor(frame.toward);
+      showPill(
+        space === null || frame.toward === null
+          ? { kind: "hidden" }
+          : { kind: "toward", space, direction: frame.toward },
+      );
     };
     document.addEventListener("wheel", onWheel, { passive: true });
     return () => {
       document.removeEventListener("wheel", onWheel);
       window.clearTimeout(endTimer);
       window.clearTimeout(pillTimer);
+      window.clearTimeout(settleTimer);
     };
   }, [listRef]);
 

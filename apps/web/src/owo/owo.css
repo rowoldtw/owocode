@@ -170,32 +170,42 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
 }
 
 /* Side-by-side panes: the top bar and the right panel (a sub-agent, diff, browser…) form one
-   frame of solid page color around the chat, which stays a translucent card with every corner
-   rounded. The panel's tab bar lines up with the chat's top bar, it casts a soft shadow onto the
-   chat, and a piece under its bottom-left corner curves around the chat's bottom-right. */
-html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
+   frame around the chat, which stays a translucent card with every corner rounded. The panel is
+   the same card material, its tab bar lines up with the chat's top bar, and it casts a soft
+   shadow onto the chat. */
+/* (The attribute is doubled to outrank the rule above that clears inner page backgrounds.) */
+html[data-owo-vibrancy]
+  [data-slot="sidebar-inset"]
+  [data-workspace-area="panel"][data-workspace-area] {
   z-index: 1;
   border-left-color: transparent !important;
-  background-color: var(--background) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--background) var(--owo-card-tint),
+    transparent
+  ) !important;
   box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.22);
 }
 :root.dark[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
   box-shadow: -10px 0 24px -16px rgb(0 0 0 / 0.6);
 }
-html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-workspace-area="panel"]::after {
-  content: "";
-  position: absolute;
-  left: calc(-1 * var(--owo-radius));
-  bottom: 0;
-  width: var(--owo-radius);
-  height: var(--owo-radius);
-  background-color: var(--background);
-  mask-image: radial-gradient(
-    circle at 0 0,
-    transparent calc(var(--owo-radius) - 0.5px),
-    #000 var(--owo-radius)
-  );
-  pointer-events: none;
+/* On chat pages the card's tint moves from the page onto the chat column (the column holding the
+   top bar, messages and terminal), so the column can round its own bottom-right corner where it
+   meets the panel and let the window's glass show there, like the bottom-left into the sidebar.
+   With the terminal open the column runs into the terminal instead and stays square. The column
+   also never scrolls: it only overflowed for a moment while the terminal slid, flashing a
+   scrollbar that shifted everything. */
+html[data-owo-vibrancy] [data-slot="sidebar-inset"]:has([data-chat-header]) {
+  background-color: transparent !important;
+}
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
+  overflow-y: hidden;
+  background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
+}
+html[data-owo-vibrancy]
+  [data-slot="sidebar-inset"]:has([data-workspace-area="panel"])
+  :has(> [data-chat-header]):not(:has(> .grid-rows-\[1fr\] [data-terminal-owner="drawer"])) {
+  border-end-end-radius: var(--owo-radius);
 }
 
 /* ── Window controls ────────────────────────────────────────────────────────────────────── */
@@ -621,12 +631,12 @@ html[data-owo-vibrancy] [data-thread-terminal-drawer]::after {
    dividers. "Window transparency" off: solid sidebar and pages over the glass. */
 html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::before,
 html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::after,
-html[data-owo-vibrancy][data-owo-flat] [data-workspace-area="panel"]::after,
 html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::before,
 html[data-owo-vibrancy][data-owo-flat] [data-thread-terminal-drawer]::after {
   display: none;
 }
-html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] {
+html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"],
+html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
