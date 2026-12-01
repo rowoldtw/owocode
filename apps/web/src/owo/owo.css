@@ -548,8 +548,8 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
 }
 
 /* Spaces (owo/spaces): swiping sideways over the thread list moves between projects. The list
-   leans with the fingers, a pill above the footer names the space being swiped towards and fills
-   as the swipe nears the switch point, and the new list slides in from that side. */
+   stays in place, shifting slightly towards the next space, a pill above the footer names it and
+   fills as the swipe nears the switch point, and the new list settles in from that side. */
 [data-owo-spaces-anchor] {
   position: relative;
   height: 0;
@@ -592,30 +592,27 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
 }
 [data-slot="sidebar"] [data-sidebar="content"] {
   translate: var(--owo-space-lean, 0px) 0;
-  opacity: calc(1 - var(--owo-space-progress, 0) * 0.3);
 }
 [data-slot="sidebar"] [data-sidebar="content"][data-owo-space-settling] {
-  transition:
-    translate 220ms var(--owo-ease),
-    opacity 220ms var(--owo-ease);
+  transition: translate 200ms var(--owo-ease);
 }
 @keyframes owo-space-in-next {
   from {
-    translate: 1.25rem 0;
-    opacity: 0.2;
+    translate: 0.5rem 0;
+    opacity: 0.6;
   }
 }
 @keyframes owo-space-in-previous {
   from {
-    translate: -1.25rem 0;
-    opacity: 0.2;
+    translate: -0.5rem 0;
+    opacity: 0.6;
   }
 }
 [data-owo-space-enter="next"] {
-  animation: owo-space-in-next 240ms var(--owo-ease);
+  animation: owo-space-in-next 200ms var(--owo-ease);
 }
 [data-owo-space-enter="previous"] {
-  animation: owo-space-in-previous 240ms var(--owo-ease);
+  animation: owo-space-in-previous 200ms var(--owo-ease);
 }
 @media (prefers-reduced-motion: reduce) {
   [data-owo-space-enter] {

@@ -1,11 +1,12 @@
 // @effect-diagnostics globalTimers:off -- Gesture timing (end-of-swipe and the pill's linger) runs on plain DOM timers, outside any Effect fiber.
 // owo: Arc-style spaces. Each project is a space; a two-finger sideways swipe over the sidebar's
-// thread list moves to the next or previous one. The list follows the fingers and a pill names
-// the space being swiped towards, filling up as the swipe nears the switch point. Crossing it
-// switches with a haptic tick; swiping the other way right after goes straight back, without
-// lifting. Past the first or last space the list gives a little, like a rubber band. The swipe
-// itself is tracked by spaceGesture.ts, using the desktop's trackpad begin/end signals when present. A space is upstream's sidebar project scope narrowed to one project ("All" clears
-// it), so search, reveal and everything else that respects the scope keep working.
+// thread list moves to the next or previous one. The list stays in place, shifting a few px
+// towards the next space, while a pill names it and fills up as the swipe nears the switch point.
+// Crossing it switches with a haptic tick and the new list settles in from that side; swiping the
+// other way right after goes straight back, without lifting. At the first or last space nothing
+// moves. The swipe itself is tracked by spaceGesture.ts, using the desktop's trackpad begin/end
+// signals when present. A space is upstream's sidebar project scope narrowed to one project
+// ("All" clears it), so search, reveal and everything else that respects the scope keep working.
 import { useGT } from "gt-react";
 import { ArrowLeftIcon, ArrowRightIcon, LayersIcon } from "lucide-react";
 import {
@@ -159,14 +160,6 @@ export function OwoSpaces(props: {
       const list = listRef.current;
       if (list?.dataset.owoSpaceSettling !== undefined) delete list.dataset.owoSpaceSettling;
       window.clearTimeout(pillTimer);
-      if (frame.settle && list) {
-        list.dataset.owoSpaceSettling = "";
-        window.clearTimeout(settleTimer);
-        settleTimer = window.setTimeout(
-          () => delete list.dataset.owoSpaceSettling,
-          ENTER_ANIMATION_MS,
-        );
-      }
       lean(frame.lean, frame.progress);
       if (frame.commit !== null) {
         commit(frame.commit);

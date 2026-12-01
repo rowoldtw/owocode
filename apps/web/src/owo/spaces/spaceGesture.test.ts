@@ -3,8 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   BRACKETED_GESTURE_END_MS,
   createSpaceGesture,
-  EDGE_LEAN_PX,
   GESTURE_END_MS,
+  MAX_LEAN_PX,
   SWITCH_DISTANCE,
   type SwipeFrame,
 } from "./spaceGesture";
@@ -40,6 +40,7 @@ describe("createSpaceGesture", () => {
     const gesture = createSpaceGesture();
     const { frames } = swipe(gesture, [30, 30, 30, 30], 0);
     expect(frames[0]?.lean).toBeLessThan(0);
+    expect(Math.abs(frames[0]?.lean ?? 0)).toBeLessThanOrEqual(MAX_LEAN_PX);
     expect(frames[0]?.toward).toBe("next");
     expect(commits(frames)).toEqual(["next"]);
   });
@@ -101,31 +102,16 @@ describe("createSpaceGesture", () => {
 });
 
 describe("createSpaceGesture at the first and last space", () => {
-  it("rubber-bands instead of switching", () => {
+  it("doesn't move the list or switch", () => {
     const gesture = createSpaceGesture();
     const { frames } = swipe(gesture, Array<number>(20).fill(40), 0, onlyPrevious);
     expect(commits(frames)).toEqual([]);
-    const last = frames.at(-1);
-    expect(last?.toward).toBeNull();
-    expect(Math.abs(last?.lean ?? 0)).toBeGreaterThan(EDGE_LEAN_PX / 2);
-    expect(Math.abs(last?.lean ?? 0)).toBeLessThan(EDGE_LEAN_PX);
+    expect(
+      frames.every((frame) => frame === null || (frame.lean === 0 && frame.toward === null)),
+    ).toBe(true);
   });
 
-  it("doesn't pull for a nudge", () => {
-    const gesture = createSpaceGesture();
-    const { frames } = swipe(gesture, [6, 6], 0, onlyPrevious);
-    expect(Math.abs(frames.at(-1)?.lean ?? 1)).toBe(0);
-  });
-
-  it("lets go when momentum carries into it, and ignores the rest of that momentum", () => {
-    const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
-    gesture.begin();
-    const { frames } = swipe(gesture, [30, 30, ...momentum(30, 20)], 0, onlyPrevious);
-    expect(frames.some((frame) => frame?.settle)).toBe(true);
-    expect(frames.at(-1)).toBeNull();
-  });
-
-  it("turns straight back from an edge pull", () => {
+  it("switches straight away when turning back from the end", () => {
     const gesture = createSpaceGesture();
     const { frames } = swipe(gesture, [40, 40, 40, 40, -35, -35, -35], 0, onlyPrevious);
     expect(commits(frames)).toEqual(["previous"]);
