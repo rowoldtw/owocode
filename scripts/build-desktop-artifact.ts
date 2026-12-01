@@ -31,6 +31,11 @@ import {
 } from "./update-release-package-versions.ts";
 import { applyWebBrandAssets } from "./apply-web-brand-assets.ts";
 import {
+  applyOwoDmgConfig,
+  applyOwoMacConfig,
+  stageOwoMacIconComposerProject,
+} from "./lib/owo-build.ts";
+import {
   BRAND_ASSET_PATHS,
   resolveWebAssetBrandForChannel,
   type WebAssetBrand,
@@ -2931,6 +2936,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           }
         : {}),
     };
+    applyOwoMacConfig(buildConfig.mac as Record<string, unknown>);
   }
 
   if (platform === "mac" && target === "dmg") {
@@ -2950,6 +2956,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       iconSize: 120,
       iconTextSize: 12,
     };
+    applyOwoDmgConfig(buildConfig.dmg as Record<string, unknown>);
   }
 
   if (platform === "linux") {
@@ -3047,6 +3054,7 @@ const assertPlatformBuildResources = Effect.fn("assertPlatformBuildResources")(f
 ) {
   if (platform === "mac") {
     yield* stageMacIcons(stageResourcesDir, iconAssets.macIconPng, verbose);
+    yield* stageOwoMacIconComposerProject(yield* RepoRoot, stageResourcesDir);
     return;
   }
 
