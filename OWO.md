@@ -32,6 +32,7 @@ everything owo-only is in its own files. upstream files only get small hooks:
 | `apps/desktop/src/owo/`                                                                                         | macOS hud vibrancy, transparent window, traffic light bridge (`owoBridge`)                                                                   |
 | `scripts/build-desktop-artifact.ts`, `apps/desktop/package.json`, `DesktopUserData.ts`, `DesktopEnvironment.ts` | app id `dev.owo.code`, name "OwO Code", data folder `owo-code`                                                                               |
 | hooks in `main.tsx`, `vite.config.ts`, `preload.ts`, `DesktopWindow.ts`, `ThreadDetailsCard.tsx`, `knip.jsonc`  | one to a few lines each                                                                                                                      |
+| `apps/web/src/components/HistorySwipeNavigation.tsx`                                                            | back/forward swipes ignore the sidebar (its swipes switch spaces); `owo/spaces/spaceGesture.ts` also reuses its `isMomentumTail`             |
 
 tests: `apps/web/src/owo/*.test.ts` (run by the update script) plus the desktop identity tests.
 on macOS, `OWO_DISABLE_VIBRANCY=1` opens a plain opaque window if vibrancy ever misbehaves.

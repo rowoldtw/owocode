@@ -726,14 +726,19 @@ html[data-owo-autohide-panels]
   background-color: var(--background) !important;
   box-shadow: var(--owo-card-shadow);
   translate: calc(100% - 0.75rem) 0;
-  transition: translate 220ms var(--owo-ease) 400ms;
+  /* Important: after a resize the panel holds an inline 0ms duration until its next toggle. Its
+     width needn't animate here, since it opens and closes tucked away. */
+  transition: translate 220ms var(--owo-ease) 400ms !important;
 }
+/* Keep the chat's scrollbar clear of the tucked panel's strip. */
 html[data-owo-autohide-panels]
-  [data-panel-animations="true"]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] {
-  transition:
-    translate 220ms var(--owo-ease) 400ms,
-    width var(--panel-animation-duration) var(--owo-ease);
+  [data-slot="sidebar-inset"]:has(
+    [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
+        [data-workspace-unavailable]
+      )
+  )
+  .messages-timeline-scroll {
+  margin-right: 0.75rem;
 }
 html[data-owo-autohide-panels] :has(> .grid > * > [data-terminal-owner="drawer"]) {
   position: relative;
@@ -766,7 +771,7 @@ html[data-owo-autohide-panels]
 html[data-owo-autohide-panels]
   .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):is(:hover, :focus-within) {
   translate: 0 0;
-  transition-delay: 0s;
+  transition-delay: 0s !important;
 }
 html[data-owo-autohide-panels] .grid:has(> * > [data-terminal-owner="drawer"])::before,
 html[data-owo-autohide-panels] .grid:has(> * > [data-terminal-owner="drawer"])::after {
