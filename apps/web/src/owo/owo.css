@@ -638,10 +638,20 @@ html[data-owo-vibrancy] [data-slot="composer-context-strip"] {
   background-color: transparent !important;
 }
 
-/* Text sits optically high in its line box; nudge the sidebar's top row to line up with the
-   traffic lights. */
+/* The sidebar's top row sits level with the traffic lights (3px below the bar's middle, see
+   apps/desktop/src/owo/vibrancy.ts), and the brand and back/forward spread evenly across the room
+   right of them, where the sidebar toggle used to be. */
 html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region {
-  padding-top: 0.25rem;
+  padding-top: 6px;
+}
+html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region > .flex-1 > div:first-child {
+  flex: 1;
+  justify-content: space-evenly;
+  /* where the traffic lights end */
+  margin-left: 70px;
+}
+html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region > .flex-1 > div:first-child > a {
+  margin-left: 0;
 }
 
 /* The terminal opens like the side panel: its content stays pinned to the window's bottom edge

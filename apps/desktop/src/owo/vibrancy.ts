@@ -36,5 +36,7 @@ export function owoWindowBackgroundColor(platform: NodeJS.Platform, fallback: st
  * on macOS paths; the layout goes with vibrancy, so the opt-out restores the stock height too.
  */
 export function owoMacTopbarHeight(stockHeight: number): number {
-  return process.env.OWO_DISABLE_VIBRANCY === "1" ? stockHeight : 38;
+  // 38px bar (owo.css), with the window buttons centered 3px below its middle, level with the
+  // sidebar's top row.
+  return process.env.OWO_DISABLE_VIBRANCY === "1" ? stockHeight : 38 + 2 * 3;
 }
