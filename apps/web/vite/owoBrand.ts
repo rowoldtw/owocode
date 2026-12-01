@@ -1,5 +1,5 @@
 // owo: rebrands at build time so upstream files stay untouched: "T3 Code" -> "owo code",
-// T3Wordmark -> src/owo/OwoWordmark.tsx, sidebar "Code" -> "code".
+// T3Wordmark -> src/owo/OwoWordmark.tsx, and the "Code" labels beside the wordmark -> "code".
 // Skipped under vitest so upstream tests keep asserting upstream copy.
 import type { Plugin } from "vite-plus";
 
@@ -15,8 +15,13 @@ const SCOPES = [
 const OWO_DIR = inRepo("apps/web/src/owo/");
 const T3_WORDMARK = inRepo("apps/web/src/components/T3Wordmark.tsx");
 const OWO_WORDMARK = inRepo("apps/web/src/owo/OwoWordmark.tsx");
-const SIDEBAR_CHROME = inRepo("apps/web/src/components/sidebar/SidebarChrome.tsx");
-const SIDEBAR_CODE_LABEL = '{"Code"}';
+
+// Exact snippets in upstream files. A missing one fails the build so a rebase can't silently
+// bring the old branding back.
+const FILE_REPLACEMENTS: ReadonlyMap<string, ReadonlyArray<readonly [string, string]>> = new Map([
+  [inRepo("apps/web/src/components/sidebar/SidebarChrome.tsx"), [['{"Code"}', '{"code"}']]],
+  [inRepo("apps/web/src/components/ui/standalone-page.tsx"), [[">Code</span>", ">code</span>"]]],
+]);
 
 const cleanId = (id: string) => id.split("?")[0] ?? id;
 
@@ -41,13 +46,13 @@ export function owoBrandPlugin(): Plugin {
       if (!SCOPES.some((scope) => file.startsWith(scope)) || file.startsWith(OWO_DIR)) return null;
 
       let next = code;
-      if (file === SIDEBAR_CHROME) {
-        if (!next.includes(SIDEBAR_CODE_LABEL)) {
+      for (const [from, to] of FILE_REPLACEMENTS.get(file) ?? []) {
+        if (!next.includes(from)) {
           this.error(
-            `owo-brand: ${SIDEBAR_CODE_LABEL} is gone from SidebarChrome.tsx. Upstream changed the sidebar wordmark; update vite/owoBrand.ts.`,
+            `owo-brand: "${from}" is gone from ${file}. Upstream changed it; update vite/owoBrand.ts.`,
           );
         }
-        next = next.replace(SIDEBAR_CODE_LABEL, '{"code"}');
+        next = next.replace(from, to);
       }
       if (next.includes("T3 Code")) next = next.replaceAll("T3 Code", "owo code");
       return next === code ? null : { code: next, map: null };

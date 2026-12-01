@@ -18,6 +18,24 @@ personal fork of [t3 code](https://github.com/pingdotgg/t3code). unofficial, not
 4. one commit per change, `owo:` prefix, with a test when it's behavior
 5. anything generic goes upstream as a pr so we stop carrying it
 
+## what owo changes
+
+everything owo-only is in its own files. upstream files only get small hooks:
+
+| where                                                                                                           | what                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/src/owo/owo.css`                                                                                      | dia-style window: vibrant sidebar, rounded page card, toggle on the page, header fade, thread row cards, title fades, details card animation |
+| `apps/web/src/owo/windowButtons.ts`                                                                             | hides the traffic lights as the page covers them                                                                                             |
+| `apps/web/src/owo/composerUnderlay.ts`                                                                          | opaque patch under the composer so its blur works over the translucent page                                                                  |
+| `apps/web/src/owo/OwoWordmark.tsx`                                                                              | owo wordmark                                                                                                                                 |
+| `apps/web/vite/owoBrand.ts`                                                                                     | build-time rename: "T3 Code" → "owo code", wordmark swap. fails the build if an upstream snippet it edits moves                              |
+| `apps/desktop/src/owo/`                                                                                         | macOS hud vibrancy, transparent window, traffic light bridge (`owoBridge`)                                                                   |
+| `scripts/build-desktop-artifact.ts`, `apps/desktop/package.json`, `DesktopUserData.ts`, `DesktopEnvironment.ts` | app id `dev.owo.code`, name, data folder                                                                                                     |
+| hooks in `main.tsx`, `vite.config.ts`, `preload.ts`, `DesktopWindow.ts`, `ThreadDetailsCard.tsx`, `knip.jsonc`  | one to a few lines each                                                                                                                      |
+
+tests: `apps/web/src/owo/*.test.ts` (run by the update script) plus the desktop identity tests.
+on macOS, `OWO_DISABLE_VIBRANCY=1` opens a plain opaque window if vibrancy ever misbehaves.
+
 ## update to a new stable
 
 ```sh

@@ -3,6 +3,7 @@ import "./owo.css";
 
 import { isElectron } from "../env";
 import { isMacPlatform } from "../lib/utils";
+import { startOwoComposerUnderlay } from "./composerUnderlay";
 import { startOwoWindowButtons } from "./windowButtons";
 
 // The desktop window draws native vibrancy on macOS (apps/desktop/src/owo/vibrancy.ts).
@@ -10,4 +11,5 @@ import { startOwoWindowButtons } from "./windowButtons";
 if (typeof document !== "undefined" && isElectron && isMacPlatform(navigator.platform)) {
   document.documentElement.dataset.owoVibrancy = "";
   startOwoWindowButtons();
+  startOwoComposerUnderlay();
 }

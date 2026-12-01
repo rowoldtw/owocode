@@ -46,6 +46,7 @@ fi
 
 vp i
 (cd apps/desktop && vp test run src/app/DesktopAppIdentity.test.ts src/app/DesktopUserData.test.ts src/app/DesktopClerk.test.ts)
+(cd apps/web && vp test run --project unit src/owo)
 vp run typecheck
 
 # t3 connect's public ids (clerk key, relay url) get baked in at build time. without them the

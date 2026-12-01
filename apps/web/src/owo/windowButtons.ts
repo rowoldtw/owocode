@@ -8,6 +8,9 @@ interface OwoBridge {
 // Right edge of the traffic lights (16px inset + three 12px buttons + gaps), plus breathing room.
 const WINDOW_BUTTONS_RIGHT_EDGE = 84;
 const TRANSITION_SLACK_MS = 150;
+// Only the sidebar's own state changes can move the page edge; ignore every other data-state
+// (menus, tooltips, collapsibles) so idle UI never starts a frame loop.
+const SIDEBAR_STATE_TARGETS = '[data-slot="sidebar"], [data-slot="sidebar-wrapper"]';
 
 function panelAnimationMs(): number {
   const host = document.querySelector<HTMLElement>("[data-panel-animations]");
@@ -47,11 +50,24 @@ export function startOwoWindowButtons(): void {
     if (frame === 0) frame = requestAnimationFrame(follow);
   };
 
-  new MutationObserver(followMotion).observe(document.body, {
+  new MutationObserver((records) => {
+    if (records.some((record) => (record.target as Element).matches(SIDEBAR_STATE_TARGETS))) {
+      followMotion();
+    }
+  }).observe(document.body, {
     subtree: true,
     attributes: true,
     attributeFilter: ["data-state", "data-sidebar-state", "data-sidebar-drag-state"],
   });
   window.addEventListener("resize", followMotion);
-  followMotion();
+
+  // Attribute changes don't fire for a freshly mounted sidebar, so sync once it first appears
+  // (it may start collapsed). Gives up quietly on pages that never show one.
+  const bootUntil = performance.now() + 10_000;
+  const boot = () => {
+    if (document.querySelector('[data-slot="sidebar"]') !== null) followMotion();
+    else if (performance.now() < bootUntil) requestAnimationFrame(boot);
+  };
+  sync();
+  boot();
 }
