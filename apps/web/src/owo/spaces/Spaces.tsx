@@ -21,9 +21,9 @@ interface Space {
   readonly label: string;
 }
 
-const ENTER_ANIMATION_MS = 340;
+const ENTER_ANIMATION_MS = 220;
 /** The old list slides out this long before the new space's threads render. */
-const LEAVE_ANIMATION_MS = 150;
+const LEAVE_ANIMATION_MS = 90;
 
 /** The project scope button beside search (Sidebar.tsx marks it). */
 const spaceIcon = () => document.querySelector<HTMLElement>("[data-owo-space-icon]");
