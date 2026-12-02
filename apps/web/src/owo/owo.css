@@ -246,7 +246,8 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header])::
   inset: var(--owo-bar-h) var(--owo-inset-r) auto var(--owo-inset-l);
   bottom: anchor(--owo-terminal top, var(--owo-inset-b));
   z-index: -1;
-  border-radius: var(--owo-corner) var(--owo-corner) var(--owo-corner-br) var(--owo-corner-bl);
+  border-radius: var(--owo-corner-tl, var(--owo-corner)) var(--owo-corner) var(--owo-corner-br)
+    var(--owo-corner-bl);
   background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
   box-shadow:
     var(--owo-card-lift),
@@ -412,6 +413,13 @@ html[data-owo-vibrancy][data-owo-autohide-header]
   :has(> [data-chat-header]) {
   --owo-bar-h: 0px;
   --owo-corner: 0px;
+  /* still meets the sidebar here, so it keeps the page's curve (square once that's hidden) */
+  --owo-corner-tl: var(--owo-page-radius);
+}
+html[data-owo-vibrancy][data-owo-autohide-header]
+  [data-slot="sidebar-wrapper"][data-sidebar-state="collapsed"]
+  :has(> [data-chat-header]) {
+  --owo-corner-tl: 0px;
 }
 
 html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
@@ -675,7 +683,10 @@ html[data-owo-vibrancy] [data-user-message-bubble] {
   background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
 }
 :root.dark[data-owo-vibrancy] [data-user-message-bubble] {
-  background-color: rgb(255 255 255 / 0.08);
+  /* the sidebar's tone over the card (it sits on the bare window glass, so it reads lighter);
+     the frost picks up what moves behind it the way the sidebar picks up the desktop */
+  background-color: rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(24px) saturate(1.6);
 }
 
 /* The composer floats a little above the card. */
@@ -685,6 +696,8 @@ html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
     0 8px 24px -10px rgb(0 0 0 / 0.18);
 }
 :root.dark[data-owo-vibrancy] [data-slot="composer-shell"]::before {
+  /* stock's is darker than the card it floats on */
+  background-color: oklab(0.36 0 0 / 0.92);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.3),
     0 10px 28px -10px rgb(0 0 0 / 0.55);
@@ -1086,11 +1099,12 @@ html[data-owo-autohide-panels]
 html[data-owo-vibrancy] [data-owo-bots-rail] + :has(> [data-chat-header]) {
   --owo-corner-bl: var(--owo-radius);
 }
+/* Tucked, it leaves no strip of its own between sidebar and card (that read as a second edge
+   with its own curve); it peeks invisibly over the card's edge and bulges out from there. */
 html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-owo-bots-rail]
   + :has(> [data-chat-header]) {
-  --owo-inset-l: var(--owo-peek);
-  padding-left: var(--owo-peek);
+  --owo-corner-bl: 0px;
 }
 
 /* Open on click (Settings → Labs → OwO): hovering a tucked strip only bulges it out a little with

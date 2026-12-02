@@ -98,7 +98,7 @@ fi
 
 if [[ $install -eq 1 ]]; then
   # waits for owo to quit if it's open, then swaps the app and reopens it
-  if pgrep -afi "^/Applications/owo code.app/Contents/MacOS/owo code( -psn[^ ]*)?$" >/dev/null; then
+  if pgrep -afi "^/Applications/owo code.app/Contents/MacOS/owo code( -[^ ]*)*$" >/dev/null; then
     scripts/owo-install.sh --detach "$dmg"
   else
     scripts/owo-install.sh "$dmg"

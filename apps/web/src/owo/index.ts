@@ -6,6 +6,7 @@ import { isMacPlatform } from "../lib/utils";
 import { startOwoComposerUnderlay } from "./composerUnderlay";
 import { startOwoDetailsMotion } from "./detailsMotion";
 import { startOwoGlassUnderlay } from "./glassUnderlay";
+import { startOwoMediaZoom } from "./mediaZoom";
 import { startOwoQuietScrollbars } from "./quietScrollbars";
 import { startOwoTuckedPanels } from "./tuckedPanels";
 import { startOwoSettings } from "./settings";
@@ -27,4 +28,5 @@ if (typeof document !== "undefined") {
   startOwoDetailsMotion();
   startOwoQuietScrollbars();
   startOwoTuckedPanels();
+  startOwoMediaZoom();
 }

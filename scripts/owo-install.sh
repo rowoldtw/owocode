@@ -31,8 +31,8 @@ dmg="$1"
 [[ -f "$dmg" ]] || { echo "no dmg at $dmg" >&2; exit 1; }
 
 # -i: the app was called "owo code" before the rename, and APFS paths ignore case anyway
-# only the app itself, not helpers started with arguments that can outlive it for a moment
-running() { pgrep -afi "^/Applications/owo code.app/Contents/MacOS/owo code( -psn[^ ]*)?$" >/dev/null; }
+# only the app itself (with any --flags), not its server child (same binary, given a script path)
+running() { pgrep -afi "^/Applications/owo code.app/Contents/MacOS/owo code( -[^ ]*)*$" >/dev/null; }
 reopen=0
 if running; then
   reopen=1
