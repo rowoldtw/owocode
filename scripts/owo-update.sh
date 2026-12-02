@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Rebase owo onto the newest upstream stable tag, test, build an unsigned DMG and install it.
+# Rebase owo onto the newest upstream stable tag, test, build a DMG and install it. With an Apple
+# Developer ID set up (see OWO.md) the build is signed, carries the update feed, and is published
+# as a GitHub release that installed copies update from.
 #   scripts/owo-update.sh            update to the newest stable (or just rebuild if already there)
 #   scripts/owo-update.sh --no-install   build only
 set -euo pipefail
@@ -55,6 +57,15 @@ set -a
 # shellcheck disable=SC1091
 source <(grep -E '^T3CODE_[A-Z_]+=' .env.example)
 set +a
+# automatic updates need a signed app: Squirrel.Mac only installs an update signed by the same
+# Apple team as the running app. so the feed and the release only happen for signed builds.
+signed=0
+if [[ -n "${CSC_LINK:-}${CSC_NAME:-}" ]]; then
+  signed=1
+  export T3CODE_DESKTOP_SIGNED=true
+  export T3CODE_DESKTOP_UPDATE_REPOSITORY=rowoldtw/owocode
+fi
+
 # upstream bumps package.json versions after tagging, so stamp the tag's version explicitly
 T3CODE_DESKTOP_VERSION="${latest#v}" vp run dist:desktop:dmg:arm64
 dmg="$(ls -t release/OwO-Code-*-arm64.dmg | head -1)"
@@ -65,6 +76,25 @@ git push --quiet --force-with-lease origin owo
 # the stable tag owo sits on, so `git describe` works in fresh clones of the public repo
 git push --quiet origin "refs/tags/$latest" 2>/dev/null || true
 git push --quiet --force origin "owo-$latest" "owo-before-$latest" 2>/dev/null || true
+
+if [[ $signed -eq 1 ]]; then
+  # the app's feed (electron-updater, GitHub provider) reads latest-mac.yml from the latest release
+  # and downloads the zip; the dmg is for fresh installs. one release per upstream stable.
+  version="${latest#v}"
+  assets=(release/latest-mac.yml "release/OwO-Code-$version-arm64.dmg" "release/OwO-Code-$version-arm64.zip")
+  for blockmap in "release/OwO-Code-$version-arm64.dmg.blockmap" "release/OwO-Code-$version-arm64.zip.blockmap"; do
+    [[ -f "$blockmap" ]] && assets+=("$blockmap")
+  done
+  if gh release view "$latest" --repo rowoldtw/owocode >/dev/null 2>&1; then
+    gh release upload "$latest" "${assets[@]}" --repo rowoldtw/owocode --clobber
+  else
+    gh release create "$latest" "${assets[@]}" --repo rowoldtw/owocode \
+      --title "OwO Code $version" --notes "OwO Code on T3 Code $latest."
+  fi
+  echo "published release $latest"
+else
+  echo "unsigned build: no update feed or release (see OWO.md, \"updates\")"
+fi
 
 if [[ $install -eq 1 ]]; then
   # waits for owo to quit if it's open, then swaps the app and reopens it

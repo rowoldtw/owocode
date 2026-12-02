@@ -48,6 +48,26 @@ scripts/owo-update.sh          # rebase onto newest stable tag, test, build, ins
 
 if the rebase stops on conflicts: fix them (or ask claude), `git rebase --continue`, then rerun the script.
 
+### automatic updates
+
+installed copies can update themselves once builds are signed with an apple developer id (macos only
+installs updates signed by the same team as the running app). until then the script builds unsigned,
+with no update feed, and installs locally.
+
+to turn it on, export these before running the script (a keychain identity name works in place of
+the .p12):
+
+```sh
+export CSC_LINK=/path/to/developer-id-application.p12 CSC_KEY_PASSWORD=...   # or CSC_NAME="Developer ID Application: ..."
+export APPLE_API_KEY=/path/to/AuthKey_XXXX.p8 APPLE_API_KEY_ID=XXXX APPLE_API_ISSUER=...   # notarizing
+export T3CODE_APPLE_TEAM_ID=XXXXXXXXXX
+```
+
+signed builds carry a feed pointing at this repo's github releases, and the script publishes each one
+as release `vX.Y.Z` (dmg, zip and `latest-mac.yml`). versions follow upstream's stable tags, so an
+owo-only change reaches installed copies with the next upstream stable; rebuild locally before then.
+the first signed build has to be installed by hand, since unsigned copies have no feed.
+
 ## build by hand
 
 ```sh
