@@ -42,6 +42,12 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import {
+  OwoIssuesPreview,
+  OwoPullRequestsPreview,
+  OwoUsagePreview,
+  owoFooterPreviewTooltip,
+} from "~/owo/footerPreviews/FooterPreviews"; // owo:
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -205,10 +211,12 @@ function SidebarUtilityItem({
   icon,
   label,
   onClick,
+  preview, // owo:
 }: {
   icon: ReactNode;
   label: string;
   onClick: () => void;
+  preview?: ReactNode; // owo: hover card shown in place of the name tooltip
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
@@ -219,6 +227,7 @@ function SidebarUtilityItem({
           </SidebarMenuButton>
         }
         label={label}
+        {...owoFooterPreviewTooltip(preview)} // owo:
       />
     </SidebarMenuItem>
   );
@@ -290,6 +299,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<PullRequestGlyph.pullRequest />}
               label={gt("Pull requests")}
               onClick={handlePullRequestsClick}
+              preview={<OwoPullRequestsPreview />} // owo:
             />
           ) : null}
           {issuesSupported ? (
@@ -297,12 +307,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<IssueGlyph.issue />}
               label={gt("Issues", { $context: "sidebar link to the list of issues" })}
               onClick={handleIssuesClick}
+              preview={<OwoIssuesPreview />} // owo:
             />
           ) : null}
           <SidebarUtilityItem
             icon={<ChartNoAxesColumnIcon />}
             label={gt("Usage")}
             onClick={handleUsageClick}
+            preview={<OwoUsagePreview />} // owo:
           />
         </>
       )}
