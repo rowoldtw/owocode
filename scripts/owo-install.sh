@@ -47,6 +47,13 @@ hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg"
 rm -rf "$app" "/Applications/owo code.app" # the latter: pre-rename installs on case-sensitive disks
 cp -R "$mnt/OwO Code.app" /Applications/
 hdiutil detach -quiet "$mnt"
+# unsigned builds look like a new app to the keychain each time, so every build asks for the
+# password to read the "t3code Safe Storage" item. a stable local identity (your Apple
+# Development cert) lets "Always Allow" stick across builds. OWO_SIGN_IDENTITY overrides.
+identity="${OWO_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"(Apple Development|Developer ID Application):/ {print $2; exit}')}"
+if [[ -n "$identity" ]]; then
+  codesign --force --deep --sign "$identity" "$app" || echo "$(date) couldn't sign with $identity, app stays ad-hoc" >&2
+fi
 xattr -dr com.apple.quarantine "$app" 2>/dev/null || true
 echo "$(date) installed $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist") from $dmg"
 
