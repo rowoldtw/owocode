@@ -25,6 +25,7 @@ import {
   type ThemeHalves,
   type ThemePreferenceMode,
 } from "../themePalette";
+import { OWO_THEME } from "../owo/theme";
 
 type Theme = ThemePreference;
 type ThemeSnapshot = {
@@ -41,7 +42,8 @@ type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
 const STORAGE_KEY = "t3code:theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
-  theme: "system",
+  // owo: OwO is the default theme, following the system appearance.
+  theme: OWO_THEME.id,
   resolvedTheme: "light",
   systemDark: false,
   followSystem: true,
@@ -144,7 +146,9 @@ function getSystemDark() {
 }
 
 function readStoredFollowSystem(theme: Theme): boolean {
-  if (typeof window === "undefined") return theme === "system";
+  // owo: the default OwO theme follows the system until a mode is stored (setTheme always stores one).
+  const followsByDefault = theme === "system" || theme === OWO_THEME.id;
+  if (typeof window === "undefined") return followsByDefault;
 
   try {
     const raw = window.localStorage.getItem(THEME_FOLLOW_SYSTEM_STORAGE_KEY);
@@ -152,7 +156,7 @@ function readStoredFollowSystem(theme: Theme): boolean {
     if (raw === "false") return false;
   } catch {}
 
-  return theme === "system";
+  return followsByDefault;
 }
 
 function isThemePreferenceMode(value: string | null): value is ThemePreferenceMode {
