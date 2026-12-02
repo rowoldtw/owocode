@@ -411,6 +411,8 @@ function SidebarUpdateControl() {
   };
 
   if (!isElectron && !runsEverything && !isRunningEverything) return null;
+  // owo: unsigned fork builds have no update feed; show nothing rather than "Updates unavailable".
+  if (state?.enabled === false && !runsEverything && !isRunningEverything) return null;
 
   const statusIcon = (
     <DesktopUpdateStatusIcon

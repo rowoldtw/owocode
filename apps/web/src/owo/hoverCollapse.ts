@@ -3,7 +3,7 @@
 // another popup it opened (a nested menu or list) doesn't count as leaving.
 import { useRef, type PointerEvent } from "react";
 
-const GRACE_MS = 300;
+const GRACE_MS = 250;
 const STAYS_OPEN =
   "[data-owo-hover-collapse], [data-slot$='popup'], [role='listbox'], [role='menu']";
 

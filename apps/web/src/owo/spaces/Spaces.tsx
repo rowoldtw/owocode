@@ -1,8 +1,8 @@
 // @effect-diagnostics globalTimers:off -- Gesture timing (end-of-swipe and enter animations) runs on plain DOM timers, outside any Effect fiber.
 // owo: Arc-style spaces: each project is a space, and a two-finger sideways swipe over the
 // thread list moves to the next or previous one. Nothing moves while swiping: the list blurs and
-// the project icon beside search slides as the swipe nears the switch point, which arms with a
-// tick; lifting then switches, the old list sliding out and the new one in. A space is a scope.
+// the project icon beside search slides as the swipe nears the switch point; reaching it switches
+// with a tick, the old list sliding out and the new one in. A space is a project scope.
 import { useGT } from "gt-react";
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
@@ -24,8 +24,6 @@ interface Space {
 const ENTER_ANIMATION_MS = 220;
 /** The old list slides out this long before the new space's threads render. */
 const LEAVE_ANIMATION_MS = 90;
-/** Armed, no movement for this long counts as letting go. */
-const ARMED_IDLE_MS = 140;
 
 /** The project scope button beside search (Sidebar.tsx marks it). */
 const spaceIcon = () => document.querySelector<HTMLElement>("[data-owo-space-icon]");
@@ -69,6 +67,7 @@ export function OwoSpaces(props: {
   const commit = useEffectEvent((direction: SwipeDirection) => {
     const space = targetFor(direction);
     if (space === null) return;
+    performOwoHaptic();
     setAnnouncement(space.label);
     const list = listRef.current;
     if (list !== null) list.dataset.owoSpaceLeave = direction;
@@ -128,13 +127,14 @@ export function OwoSpaces(props: {
         event.timeStamp,
         (direction) => targetFor(direction) !== null,
       );
-      // Every event of the swipe keeps it alive; once armed, the fingers going still lets go.
+      // Every event of the swipe keeps it alive.
       if (gesture.isActive()) {
         window.clearTimeout(endTimer);
-        endTimer = window.setTimeout(endGesture, frame?.armed ? ARMED_IDLE_MS : endAfterMs);
+        endTimer = window.setTimeout(endGesture, endAfterMs);
       }
       if (frame === null) return;
-      if (frame.released) {
+      // Switch the moment the swipe reaches the switch point, so it always takes the same time.
+      if (frame.armed) {
         endGesture(true);
         return;
       }

@@ -20,6 +20,7 @@ import {
 import { Badge } from "../ui/badge";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { useOwoHoverCollapse } from "../../owo/hoverCollapse";
+import { OwoCompactModelTooltip } from "../../owo/CompactModelTooltip";
 import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
@@ -418,7 +419,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             </span>
           ) : activeEntry && props.triggerLabel === undefined ? (
             // Narrow compacted composers hide the provider icon before truncating the name.
-            <span data-chat-provider-model-picker-icon className="contents">
+            // owo: names the model on hover when the compact message box shows only this icon.
+            <OwoCompactModelTooltip
+              label={triggerTooltipContent}
+              enabled={Boolean(props.isComposerOwned)}
+            >
               <ProviderInstanceIcon
                 driverKind={activeEntry.driverKind}
                 displayName={activeEntry.displayName}
@@ -434,7 +439,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                   size === "xs" && "shadow-none",
                 )}
               />
-            </span>
+            </OwoCompactModelTooltip>
           ) : null}
           {props.isComposerOwned ? (
             <span {...triggerTextProps}>{triggerText}</span>
@@ -472,7 +477,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         // Docked, the popup opens above the composer and slides over it when that space is short,
         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
         {...(docked
-          ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
+          ? {
+              side: "top" as const,
+              collisionAvoidance: { side: "shift", align: "shift" } as const,
+              // owo: the menu sits over its button, its corner on the button's, and grows out of it.
+              align: "end" as const,
+              sideOffset: ({ anchor }: { anchor: { height: number } }) => -anchor.height,
+            }
           : {})}
         className="before:hidden"
         padding="none"
