@@ -969,11 +969,8 @@ function createComposerExtensions(richText: boolean) {
                   addInputRules() {
                     return this.name === "bulletList"
                       ? [
-                          listMarkerInputRule(/^(?<marker>[*+])(?<space>\s)$/, "bulletList"),
-                          listMarkerInputRule(
-                            /^(?<marker>-)(?<space>[ \t]+)(?<carried>[^\s[])$/,
-                            "bulletList",
-                          ),
+                          // owo: "- " becomes a bullet at once; "[ ] " typed in it still makes a task.
+                          listMarkerInputRule(/^(?<marker>[-*+])(?<space>\s)$/, "bulletList"),
                         ]
                       : [listMarkerInputRule(/^(?<marker>\d+[.)])(?<space>\s)$/, "orderedList")];
                   },
