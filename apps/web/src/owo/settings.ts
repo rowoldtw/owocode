@@ -2,11 +2,17 @@
 // <html> as a data attribute so owo.css can react without React re-rendering anything.
 import { useSyncExternalStore } from "react";
 
+/**
+ * Default: the top bar and panels sit beside the chat as usual. Adaptive: the top bar hides until
+ * the pointer reaches it, and the terminal, side panel and bots rail tuck against their edges,
+ * peeking out, until hovered.
+ */
+export type OwoLayout = "default" | "adaptive";
+
 export interface OwoSettings {
-  /** Hide the chat's top bar until the pointer reaches the top of the chat. */
-  readonly autoHideChatHeader: boolean;
-  /** Tuck the terminal and side panel to their edge, over the chat, until hovered. */
-  readonly autoHidePanels: boolean;
+  readonly layout: OwoLayout;
+  /** A rail of bots along the chat's left edge. */
+  readonly botsRail: boolean;
   /** One-row composer, with the model picker as just its icon. */
   readonly compactComposer: boolean;
   /** Curve the chat and panels into the sidebar, bars and each other, with soft depth. */
@@ -17,8 +23,8 @@ export interface OwoSettings {
 
 const STORAGE_KEY = "owo:settings:v1";
 const DEFAULTS: OwoSettings = {
-  autoHideChatHeader: false,
-  autoHidePanels: false,
+  layout: "default",
+  botsRail: true,
   compactComposer: true,
   roundedFrame: true,
   windowTransparency: true,
@@ -30,7 +36,18 @@ const listeners = new Set<() => void>();
 function load(): OwoSettings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw === null ? DEFAULTS : { ...DEFAULTS, ...(JSON.parse(raw) as Partial<OwoSettings>) };
+    if (raw === null) return DEFAULTS;
+    const stored = JSON.parse(raw) as Partial<OwoSettings> & {
+      autoHideChatHeader?: boolean;
+      autoHidePanels?: boolean;
+    };
+    // Before layouts there were separate auto-hide switches; either one on means adaptive.
+    const layout: OwoLayout =
+      stored.layout ??
+      (stored.autoHideChatHeader === true || stored.autoHidePanels === true
+        ? "adaptive"
+        : "default");
+    return { ...DEFAULTS, ...stored, layout };
   } catch {
     return DEFAULTS;
   }
@@ -43,8 +60,9 @@ function setFlag(name: string, on: boolean) {
 }
 
 function applyToDocument(settings: OwoSettings) {
-  setFlag("owoAutohideHeader", settings.autoHideChatHeader);
-  setFlag("owoAutohidePanels", settings.autoHidePanels);
+  setFlag("owoAutohideHeader", settings.layout === "adaptive");
+  setFlag("owoAutohidePanels", settings.layout === "adaptive");
+  setFlag("owoBots", settings.botsRail);
   setFlag("owoCompactComposer", settings.compactComposer);
   setFlag("owoFlat", !settings.roundedFrame);
   setFlag("owoOpaque", !settings.windowTransparency);

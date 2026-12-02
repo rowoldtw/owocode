@@ -2,6 +2,13 @@
 import { useGT } from "gt-react";
 
 import { SettingsRow, SettingsSection } from "../components/settings/settingsLayout";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 import { Switch } from "../components/ui/switch";
 import { updateOwoSettings, useOwoSettings } from "./settings";
 
@@ -42,31 +49,38 @@ export function OwoSettingsSection() {
       />
       <SettingsRow
         devicePreference
-        title={gt("Auto-hide chat top bar")}
+        title={gt("Layout")}
         description={gt(
-          "Keep the chat's top bar out of the way until you move the pointer to the top of the chat.",
+          "Default keeps the top bar and panels beside the chat. Adaptive hides the top bar until you reach for it, and tucks the terminal, side panel and bots against the edges, peeking out until you hover them.",
         )}
         control={
-          <Switch
-            checked={settings.autoHideChatHeader}
-            onCheckedChange={(checked) =>
-              updateOwoSettings({ autoHideChatHeader: Boolean(checked) })
-            }
-            aria-label={gt("Auto-hide chat top bar")}
-          />
+          <Select
+            value={settings.layout}
+            onValueChange={(value) => {
+              if (value === "default" || value === "adaptive") updateOwoSettings({ layout: value });
+            }}
+          >
+            <SelectTrigger size="sm" className="w-full min-w-0" aria-label={gt("Layout")}>
+              <SelectValue>
+                {settings.layout === "adaptive" ? gt("Adaptive") : gt("Default")}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup align="end" alignItemWithTrigger={false}>
+              <SelectItem value="default">{gt("Default")}</SelectItem>
+              <SelectItem value="adaptive">{gt("Adaptive")}</SelectItem>
+            </SelectPopup>
+          </Select>
         }
       />
       <SettingsRow
         devicePreference
-        title={gt("Auto-hide terminal and side panel")}
-        description={gt(
-          "Tuck the terminal and side panel against the window edge, over the chat, until you move the pointer onto them.",
-        )}
+        title={gt("Bots")}
+        description={gt("Show a rail of bots along the chat's left edge.")}
         control={
           <Switch
-            checked={settings.autoHidePanels}
-            onCheckedChange={(checked) => updateOwoSettings({ autoHidePanels: Boolean(checked) })}
-            aria-label={gt("Auto-hide terminal and side panel")}
+            checked={settings.botsRail}
+            onCheckedChange={(checked) => updateOwoSettings({ botsRail: Boolean(checked) })}
+            aria-label={gt("Bots")}
           />
         }
       />
