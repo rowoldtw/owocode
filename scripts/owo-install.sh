@@ -15,6 +15,8 @@ if [[ "${1:-}" == "--detach" ]]; then
   cp "$0" "$stage/owo-install.sh"
   cp "$2" "$stage/owo.dmg"
   launchctl remove dev.owo.install 2>/dev/null || true
+  # removal is asynchronous; submitting under the same label before it's gone silently fails
+  for _ in $(seq 1 50); do launchctl list dev.owo.install >/dev/null 2>&1 || break; sleep 0.1; done
   launchctl submit -l dev.owo.install -o "$log" -e "$log" -- /bin/bash "$stage/owo-install.sh" --from-launchd "$stage/owo.dmg"
   echo "installer waiting in the background. quit OwO Code (cmd+q) and it reopens on the new build. log: $log"
   exit 0
