@@ -139,6 +139,13 @@ html[data-owo-vibrancy] [data-sidebar-row] {
 html[data-owo-vibrancy] [data-sidebar-row]:hover {
   background-color: color-mix(in srgb, var(--background) 42%, transparent) !important;
 }
+/* Unsent drafts keep stock's warm tint, a little stronger so it reads over the glass. */
+html[data-owo-vibrancy] [data-sidebar-row^="draft:"]:not([aria-current="page"]) {
+  background-color: color-mix(in srgb, var(--warning) 10%, transparent) !important;
+}
+html[data-owo-vibrancy] [data-sidebar-row^="draft:"]:not([aria-current="page"]):hover {
+  background-color: color-mix(in srgb, var(--warning) 16%, transparent) !important;
+}
 html[data-owo-vibrancy] [data-sidebar-row][aria-current="page"] {
   background-color: color-mix(
     in srgb,
@@ -697,7 +704,7 @@ html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
 }
 :root.dark[data-owo-vibrancy] [data-slot="composer-shell"]::before {
   /* stock's is darker than the card it floats on */
-  background-color: oklab(0.36 0 0 / 0.92);
+  background-color: oklab(0.32 0 0 / 0.92);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.3),
     0 10px 28px -10px rgb(0 0 0 / 0.55);

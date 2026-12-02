@@ -3,7 +3,12 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { RuntimeSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  OrchestrationV2ThreadShell,
+  ScopedThreadRef,
+  ThreadId,
+} from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
@@ -95,17 +100,17 @@ function SubagentCards(props: {
     return () => item.removeEventListener("click", onClick);
   }, []);
 
+  const openThread = (threadRef: ScopedThreadRef) =>
+    void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(threadRef) });
   const openSubagent = (event: MouseEvent, threadId: ThreadId) => {
-    openSideThread({
+    const target = openSideThread({
       threadRef: scopeThreadRef(props.environmentId, threadId),
       panelRef: parentRef,
       intent: event.metaKey || event.ctrlKey ? "alternate" : "primary",
-      navigate: (threadRef) =>
-        void navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(threadRef),
-        }),
+      navigate: openThread,
     });
+    // Beside its parent means on the parent's page, so go there when another thread is open.
+    if (target === "panel" && !props.parentActive) openThread(parentRef);
   };
 
   const stateLabel: Record<SubagentState, string> = {
