@@ -31,9 +31,8 @@
   /* the chat card's lift off the frame */
   --owo-card-lift: 0 0 1px rgb(0 0 0 / 0.14), 0 2px 14px rgb(0 0 0 / 0.08);
   --owo-radius: 18px;
-  /* where the page meets the sidebar: against the glass and its shadow a curve reads larger than
-     the same radius between page and frame, so it's a little tighter to look the same */
-  --owo-page-radius: 14px;
+  /* where the page meets the sidebar */
+  --owo-page-radius: var(--owo-radius);
   --owo-scrollbar-width: 12px;
   --owo-toggle-inset: 0.75rem;
   --owo-row-radius: 0.625rem;

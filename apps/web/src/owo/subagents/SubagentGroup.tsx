@@ -9,7 +9,7 @@ import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
 import { useGT } from "gt-react";
 import { CheckIcon, CircleAlertIcon, CircleDotIcon, CircleSlashIcon } from "lucide-react";
-import { useEffect, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type MouseEvent, type ReactNode } from "react";
 
 import { AgentElapsed } from "../../components/chat/AgentElapsed";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../../components/ThreadHoverCard";
@@ -72,6 +72,29 @@ function SubagentCards(props: {
     props.subagents.find((subagent) => subagent.id === openThreadId)?.id ?? null;
   const glideKey = glideTargetKey({ parentActive: props.parentActive, openSubagentId });
 
+  // Picking the parent's own row while one of its sub-agents shows beside it goes back to just
+  // the parent: the side panel closes.
+  const groupRef = useRef<HTMLUListElement | null>(null);
+  const closeSubagentPanel = useEffectEvent(() => {
+    if (
+      panelThreadId === null ||
+      !props.subagents.some((subagent) => subagent.id === panelThreadId)
+    )
+      return;
+    useRightPanelStore.getState().close(parentRef);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for clicks on the parent row, which upstream's sidebar renders outside this component
+  useEffect(() => {
+    const item = groupRef.current?.parentElement;
+    if (!item) return;
+    const onClick = (event: globalThis.MouseEvent) => {
+      if (!(event.target instanceof Element) || groupRef.current?.contains(event.target)) return;
+      if (event.target.closest("[data-sidebar-row]")) closeSubagentPanel();
+    };
+    item.addEventListener("click", onClick);
+    return () => item.removeEventListener("click", onClick);
+  }, []);
+
   const openSubagent = (event: MouseEvent, threadId: ThreadId) => {
     openSideThread({
       threadRef: scopeThreadRef(props.environmentId, threadId),
@@ -95,6 +118,7 @@ function SubagentCards(props: {
 
   return (
     <ul
+      ref={groupRef}
       data-owo-subagent-group=""
       aria-label={gt("Sub-agents")}
       // Keep presses here from starting a drag of the parent row.
