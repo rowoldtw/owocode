@@ -54,7 +54,10 @@ export function startOwoGlassUnderlay(): void {
       }
       const rect = popup.getBoundingClientRect();
       const style = getComputedStyle(popup);
-      const shown = rect.width > 0 && style.visibility !== "hidden" && style.display !== "none";
+      // A patch follows a frame behind, so it would trail a moving popup: show it once settled.
+      const settled = popup.getAnimations().length === 0;
+      const shown =
+        settled && rect.width > 0 && style.visibility !== "hidden" && style.display !== "none";
       patch.style.transform = `translate(${rect.left}px, ${rect.top}px)`;
       patch.style.width = `${rect.width}px`;
       patch.style.height = `${rect.height}px`;

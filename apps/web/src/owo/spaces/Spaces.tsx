@@ -1,8 +1,8 @@
 // @effect-diagnostics globalTimers:off -- Gesture timing (end-of-swipe and enter animations) runs on plain DOM timers, outside any Effect fiber.
 // owo: Arc-style spaces: each project is a space, and a two-finger sideways swipe over the
-// thread list moves to the next or previous one. Nothing moves until it switches: the list blurs
-// and the project icon beside search slides as the swipe nears the switch point, then both settle
-// in from that side with a tick. The first or last space stays put. A space is a project scope.
+// thread list moves to the next or previous one. Nothing moves while swiping: the list blurs and
+// the project icon beside search slides as the swipe nears the switch point, which arms with a
+// tick; lifting then switches, the old list sliding out and the new one in. A space is a scope.
 import { useGT } from "gt-react";
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
@@ -21,7 +21,9 @@ interface Space {
   readonly label: string;
 }
 
-const ENTER_ANIMATION_MS = 260;
+const ENTER_ANIMATION_MS = 340;
+/** The old list slides out this long before the new space's threads render. */
+const LEAVE_ANIMATION_MS = 150;
 
 /** The project scope button beside search (Sidebar.tsx marks it). */
 const spaceIcon = () => document.querySelector<HTMLElement>("[data-owo-space-icon]");
@@ -65,12 +67,15 @@ export function OwoSpaces(props: {
   const commit = useEffectEvent((direction: SwipeDirection) => {
     const space = targetFor(direction);
     if (space === null) return;
-    performOwoHaptic();
     setAnnouncement(space.label);
-    flag(listRef.current, "owoSpaceEnter", direction);
-    flag(spaceIcon(), "owoSpaceEnter", direction);
-    // Let the tick land before the sidebar re-renders the new space's threads.
-    window.setTimeout(() => onScopeKeysChange(space.key === ALL_SPACE ? [] : [space.key]), 0);
+    const list = listRef.current;
+    if (list !== null) list.dataset.owoSpaceLeave = direction;
+    window.setTimeout(() => {
+      if (list !== null) delete list.dataset.owoSpaceLeave;
+      flag(listRef.current, "owoSpaceEnter", direction);
+      flag(spaceIcon(), "owoSpaceEnter", direction);
+      onScopeKeysChange(space.key === ALL_SPACE ? [] : [space.key]);
+    }, LEAVE_ANIMATION_MS);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks horizontal trackpad swipes over the sidebar's thread list while mounted
@@ -81,21 +86,36 @@ export function OwoSpaces(props: {
     const endAfterMs = bridge === undefined ? GESTURE_END_MS : BRACKETED_GESTURE_END_MS;
     const gesture = createSpaceGesture({ endAfterMs });
     let endTimer = 0;
+    let armed = false;
 
-    const show = (progress: number, toward: SwipeDirection | null) => {
-      listRef.current?.style.setProperty("--owo-space-progress", String(progress));
+    const show = (progress: number, toward: SwipeDirection | null, nowArmed: boolean) => {
+      const list = listRef.current;
       const icon = spaceIcon();
+      list?.style.setProperty("--owo-space-progress", String(progress));
       icon?.style.setProperty("--owo-space-progress", String(progress));
       icon?.style.setProperty("--owo-space-dir", toward === "previous" ? "1" : "-1");
+      if (nowArmed && !armed) performOwoHaptic();
+      armed = nowArmed;
+      for (const element of [list, icon]) {
+        if (element === null || element === undefined) continue;
+        if (nowArmed) element.dataset.owoSpaceArmed = "";
+        else delete element.dataset.owoSpaceArmed;
+      }
     };
     const endGesture = () => {
       window.clearTimeout(endTimer);
       const wasActive = gesture.isActive();
-      gesture.end();
+      const direction = gesture.end();
       if (!wasActive) return;
-      flag(listRef.current, "owoSpaceSettling", "");
-      flag(spaceIcon(), "owoSpaceSettling", "");
-      show(0, null);
+      if (direction === null) {
+        flag(listRef.current, "owoSpaceSettling", "");
+        flag(spaceIcon(), "owoSpaceSettling", "");
+        show(0, null, false);
+        return;
+      }
+      commit(direction);
+      // The blurred list slides out as it is, then the new one comes in clear.
+      window.setTimeout(() => show(0, null, false), LEAVE_ANIMATION_MS);
     };
 
     const onWheel = (event: WheelEvent) => {
@@ -106,7 +126,7 @@ export function OwoSpaces(props: {
         event.timeStamp,
         (direction) => targetFor(direction) !== null,
       );
-      // Every event of the swipe keeps it alive, including what's ignored after a switch.
+      // Every event of the swipe keeps it alive.
       if (gesture.isActive()) {
         window.clearTimeout(endTimer);
         endTimer = window.setTimeout(endGesture, endAfterMs);
@@ -115,12 +135,7 @@ export function OwoSpaces(props: {
       // Follow the fingers directly: a settle transition left over from a pause would drag.
       delete listRef.current?.dataset.owoSpaceSettling;
       delete spaceIcon()?.dataset.owoSpaceSettling;
-      if (frame.commit !== null) {
-        show(0, null);
-        commit(frame.commit);
-        return;
-      }
-      show(frame.progress, frame.toward);
+      show(frame.progress, frame.toward, frame.armed);
     };
     document.addEventListener("wheel", onWheel, { passive: true });
     const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => gesture.begin());

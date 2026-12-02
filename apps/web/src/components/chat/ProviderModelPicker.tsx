@@ -19,6 +19,7 @@ import {
 } from "react";
 import { Badge } from "../ui/badge";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { useOwoHoverCollapse } from "../../owo/hoverCollapse";
 import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
@@ -191,6 +192,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       setUncontrolledIsMenuOpen(open);
     }
   };
+  // owo: the menu collapses when the mouse leaves it.
+  const owoHoverCollapse = useOwoHoverCollapse(() => setIsMenuOpen(false));
 
   /**
    * Focuses the selected reasoning level, else the first level. With `rows: "any"` it falls back
@@ -348,6 +351,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       }}
     >
       <PopoverTrigger
+        {...owoHoverCollapse}
         render={
           <ComposerControl
             ref={triggerRef}
@@ -451,8 +455,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         </span>
       </PopoverTrigger>
       <PopoverPopup
-        // owo: the menu grows out of the button (owo.css).
+        // owo: the menu grows out of the button (owo.css) and collapses when the mouse leaves.
         data-owo-morph=""
+        {...owoHoverCollapse}
         {...(props.isComposerOwned ? composerFloatingLayerProps : {})}
         ref={(popup) => {
           popupRef.current = popup;

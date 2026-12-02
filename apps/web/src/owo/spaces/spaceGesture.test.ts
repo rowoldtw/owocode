@@ -10,6 +10,7 @@ import {
 
 const both = () => true;
 const onlyPrevious = (d: "next" | "previous") => d === "previous";
+const step = SWITCH_DISTANCE / 4;
 
 /** Feeds sideways deltas 16ms apart, returning every frame. */
 function swipe(
@@ -26,62 +27,45 @@ function swipe(
   return { frames, end: t };
 }
 
-/** macOS momentum: each event a near-constant fraction of the last. */
-function momentum(from: number, count: number, ratio = 0.88): number[] {
-  return Array.from({ length: count }, (_, index) => from * ratio ** (index + 1));
-}
-
-const commits = (frames: (SwipeFrame | null)[]) =>
-  frames.flatMap((frame) => (frame?.commit ? [frame.commit] : []));
-
 describe("createSpaceGesture", () => {
-  it("shows progress towards the next space and switches once the swipe goes far enough", () => {
-    const gesture = createSpaceGesture();
-    const { frames } = swipe(gesture, [30, 30, 30, 30], 0);
+  it("shows progress, arms at the switch point and switches only on lift", () => {
+    const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
+    gesture.begin();
+    const { frames } = swipe(gesture, [step, step, step, step], 0);
     expect(frames[0]?.progress).toBeGreaterThan(0);
     expect(frames[0]?.toward).toBe("next");
-    expect(commits(frames)).toEqual(["next"]);
+    expect(frames[2]?.armed).toBe(false);
+    expect(frames[3]?.armed).toBe(true);
+    expect(gesture.end()).toBe("next");
   });
 
-  it("switches once per swipe, ignoring the rest of the push and all its momentum", () => {
-    const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
-    gesture.begin();
-    const { frames } = swipe(gesture, [40, 40, 40, 40, 40, ...momentum(40, 30)], 0);
-    expect(commits(frames)).toEqual(["next"]);
+  it("doesn't switch when lifted short of the switch point", () => {
+    const gesture = createSpaceGesture();
+    swipe(gesture, [step, step, step], 0);
+    expect(gesture.end()).toBeNull();
   });
 
-  it("goes straight back when the fingers reverse, without lifting", () => {
+  it("disarms when the fingers swipe back before lifting", () => {
     const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
-    gesture.begin();
-    const { frames } = swipe(gesture, [50, 50, -45, -45, -45], 0);
-    expect(commits(frames)).toEqual(["next", "previous"]);
-  });
-
-  it("starts a new swipe on the next touch, even while the last one's momentum runs", () => {
-    const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
-    gesture.begin();
-    let { frames, end } = swipe(gesture, [50, 50, ...momentum(50, 4)], 0);
-    expect(commits(frames)).toEqual(["next"]);
-    gesture.end();
-    gesture.begin();
-    ({ frames, end } = swipe(gesture, [50, 50], end));
-    expect(commits(frames)).toEqual(["next"]);
-  });
-
-  it("follows the touch even when the begin signal lands after the first events", () => {
-    const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
-    const { end } = swipe(gesture, [30, 30], 0);
-    gesture.begin();
-    const { frames } = swipe(gesture, [40], end);
-    expect(commits(frames)).toEqual(["next"]);
+    const { frames } = swipe(gesture, [step, step, step, step, step, -step, -step], 0);
+    expect(frames.at(-1)?.armed).toBe(false);
+    expect(gesture.end()).toBeNull();
   });
 
   it("keeps going through a pause while the fingers stay down", () => {
     const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
     gesture.begin();
-    const { end } = swipe(gesture, [30, 30], 0);
-    const { frames } = swipe(gesture, [5, 30], end + 600);
-    expect(commits(frames)).toEqual(["next"]);
+    const { end } = swipe(gesture, [step, step], 0);
+    swipe(gesture, [step, step], end + 600);
+    expect(gesture.end()).toBe("next");
+  });
+
+  it("follows the touch even when the begin signal lands after the first events", () => {
+    const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
+    const { end } = swipe(gesture, [step, step], 0);
+    gesture.begin();
+    swipe(gesture, [step, step], end);
+    expect(gesture.end()).toBe("next");
   });
 
   it("doesn't start on a mostly vertical scroll, for the rest of that scroll", () => {
@@ -89,29 +73,30 @@ describe("createSpaceGesture", () => {
     expect(gesture.wheel(4, 20, 16, both)).toBeNull();
     const { frames } = swipe(gesture, [40, 40, 40], 16);
     expect(frames.every((frame) => frame === null)).toBe(true);
+    expect(gesture.end()).toBeNull();
   });
 
-  it("without begin/end signals, a quiet gap ends the swipe", () => {
+  it("without begin/end signals, a quiet gap starts a fresh swipe", () => {
     const gesture = createSpaceGesture();
-    const { end } = swipe(gesture, [SWITCH_DISTANCE / 2], 0);
-    const { frames } = swipe(gesture, [SWITCH_DISTANCE / 2 - 1], end + GESTURE_END_MS + 1);
-    expect(commits(frames)).toEqual([]);
+    const { end } = swipe(gesture, [step, step], 0);
+    const { frames } = swipe(gesture, [step], end + GESTURE_END_MS + 1);
+    expect(frames[0]?.progress).toBeCloseTo(0.25);
   });
 });
 
 describe("createSpaceGesture at the first and last space", () => {
-  it("shows no progress and doesn't switch", () => {
+  it("shows nothing and doesn't switch", () => {
     const gesture = createSpaceGesture();
     const { frames } = swipe(gesture, Array<number>(20).fill(40), 0, onlyPrevious);
-    expect(commits(frames)).toEqual([]);
     expect(
       frames.every((frame) => frame === null || (frame.progress === 0 && frame.toward === null)),
     ).toBe(true);
+    expect(gesture.end()).toBeNull();
   });
 
-  it("switches straight away when turning back from the end", () => {
+  it("arms straight away when turning back from the end", () => {
     const gesture = createSpaceGesture();
-    const { frames } = swipe(gesture, [40, 40, 40, 40, -35, -35, -35], 0, onlyPrevious);
-    expect(commits(frames)).toEqual(["previous"]);
+    swipe(gesture, [40, 40, 40, 40, -step, -step, -step, -step], 0, onlyPrevious);
+    expect(gesture.end()).toBe("previous");
   });
 });

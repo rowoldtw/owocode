@@ -1,12 +1,14 @@
-// owo: the spaces swipe tracker, DOM-free for tests. The desktop brackets each trackpad scroll
-// (momentum included) with begin/end, so a swipe is one bracket: at most one switch, then all is
-// ignored until it closes, except the fingers turning back. Without brackets (web) a quiet gap
-// ends it. Nothing moves before the switch: the caller only shows progress (0 at either end).
+// owo: the spaces swipe tracker, DOM-free for tests. The desktop brackets each trackpad touch with
+// begin/end, and the end arrives as the fingers lift, so a swipe is one bracket. Swiping far enough
+// arms a switch, which happens on lift; swiping back first disarms it. Without brackets (web) a
+// quiet gap ends the swipe. Nothing moves before the switch: the caller only shows progress.
 
 export type SwipeDirection = "next" | "previous";
 
-/** Sideways wheel travel (px) that switches a space. */
-export const SWITCH_DISTANCE = 90;
+/** Sideways wheel travel (px) that arms a switch. */
+export const SWITCH_DISTANCE = 140;
+/** Travel is held to this past the switch point, so swiping back disarms promptly. */
+const MAX_TRAVEL = SWITCH_DISTANCE * 1.15;
 /** Movement before the swipe picks an axis; first events are often diagonal. */
 const AXIS_LOCK_DISTANCE = 8;
 /** Sideways travel must beat vertical by this much to count as a swipe. */
@@ -15,55 +17,45 @@ const HORIZONTAL_DOMINANCE = 1.5;
 export const GESTURE_END_MS = 220;
 /** With brackets, a backstop in case an end never arrives. */
 export const BRACKETED_GESTURE_END_MS = 1500;
-/** A reversal after a switch needs this much travel, so jitter doesn't count. */
-const REVERSE_DISTANCE = 6;
 
 export interface SwipeFrame {
-  /** 0–1, how close the swipe is to switching (0 when there's nothing to switch to). */
+  /** 0–1, how close the swipe is to arming (0 when there's nothing to switch to). */
   readonly progress: number;
   /** The space being swiped towards, when there is one. */
   readonly toward: SwipeDirection | null;
-  /** Set on the event that switches. */
-  readonly commit: SwipeDirection | null;
+  /** Far enough: lifting now switches. */
+  readonly armed: boolean;
 }
 
 type State =
   | { readonly kind: "idle" }
   | { readonly kind: "pending"; sumX: number; sumY: number }
-  | { readonly kind: "tracking"; travel: number }
-  // Switched in this direction; only a reversal counts until the end.
-  | { readonly kind: "spent"; readonly direction: SwipeDirection; reverse: number }
+  | { readonly kind: "tracking"; travel: number; armed: SwipeDirection | null }
   // Vertical scroll: none of it is a swipe.
   | { readonly kind: "ignored" };
+
+const REST: SwipeFrame = { progress: 0, toward: null, armed: false };
 
 export function createSpaceGesture(options: { readonly endAfterMs?: number } = {}) {
   const endAfterMs = options.endAfterMs ?? GESTURE_END_MS;
   let state: State = { kind: "idle" };
   let lastAt = Number.NEGATIVE_INFINITY;
 
-  const frame = (partial: Partial<SwipeFrame>): SwipeFrame => ({
-    progress: 0,
-    toward: null,
-    commit: null,
-    ...partial,
-  });
-
   const track = (
     tracking: Extract<State, { kind: "tracking" }>,
     hasSpace: (direction: SwipeDirection) => boolean,
   ): SwipeFrame => {
     const direction: SwipeDirection = tracking.travel > 0 ? "next" : "previous";
-    // Nothing that way: the list stays put, and turning back starts from rest.
+    // Nothing that way: nothing shows, and turning back starts from rest.
     if (!hasSpace(direction)) {
       tracking.travel = 0;
-      return frame({});
+      tracking.armed = null;
+      return REST;
     }
+    tracking.travel = Math.max(-MAX_TRAVEL, Math.min(MAX_TRAVEL, tracking.travel));
     const progress = Math.min(1, Math.abs(tracking.travel) / SWITCH_DISTANCE);
-    if (progress >= 1) {
-      state = { kind: "spent", direction, reverse: 0 };
-      return frame({ progress: 1, toward: direction, commit: direction });
-    }
-    return frame({ progress, toward: direction });
+    tracking.armed = progress >= 1 ? direction : null;
+    return { progress, toward: direction, armed: tracking.armed !== null };
   };
 
   return {
@@ -72,12 +64,9 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
      * wheel events, so a swipe already being followed carries on.
      */
     begin(): void {
-      if (state.kind === "spent" || state.kind === "ignored") state = { kind: "idle" };
+      if (state.kind === "ignored") state = { kind: "idle" };
     },
-    /**
-     * One wheel event. Returns null when it isn't part of a swipe (or is spent momentum), so the
-     * caller leaves things as they are.
-     */
+    /** One wheel event. Returns null when it isn't part of a swipe. */
     wheel(
       deltaX: number,
       deltaY: number,
@@ -100,19 +89,7 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
             state = { kind: "ignored" };
             return null;
           }
-          const tracking: State = { kind: "tracking", travel: sumX };
-          state = tracking;
-          return track(tracking, hasSpace);
-        }
-        case "spent": {
-          // Momentum only ever carries on the way it was going; travel back is the fingers.
-          const back = state.direction === "next" ? -deltaX : deltaX;
-          state.reverse = back > 0 ? state.reverse + back : 0;
-          if (state.reverse < REVERSE_DISTANCE) return null;
-          const tracking: State = {
-            kind: "tracking",
-            travel: state.direction === "next" ? -state.reverse : state.reverse,
-          };
+          const tracking: State = { kind: "tracking", travel: sumX, armed: null };
           state = tracking;
           return track(tracking, hasSpace);
         }
@@ -123,12 +100,14 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
         }
       }
     },
-    /** Whether a swipe is under way (including its ignored momentum after a switch). */
-    isActive: () => state.kind === "tracking" || state.kind === "spent",
-    /** The swipe ended: the bracket closed, or the quiet gap ran out. */
-    end(): void {
+    /** Whether a swipe is being followed. */
+    isActive: () => state.kind === "tracking",
+    /** The swipe ended (the fingers lifted, or the quiet gap ran out): the switch to make, if any. */
+    end(): SwipeDirection | null {
+      const armed = state.kind === "tracking" ? state.armed : null;
       state = { kind: "idle" };
       lastAt = Number.NEGATIVE_INFINITY;
+      return armed;
     },
   };
 }
