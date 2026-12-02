@@ -13,8 +13,9 @@ export interface OwoSettings {
   readonly layout: OwoLayout;
   /** Adaptive: tucked panels open on hover, or bulge on hover and open on a click. */
   readonly adaptiveOpen: "hover" | "click";
-  /** A rail of bots along the chat's left edge. */
-  readonly botsRail: boolean;
+  /** A rail of bots along the chat's left edge. (Was `botsRail`, on by default; that one is
+   * ignored so an empty rail stops showing until it's asked for.) */
+  readonly botsShown: boolean;
   /** One-row composer, with the model picker as just its icon. */
   readonly compactComposer: boolean;
   /** Curve the chat and panels into the sidebar, bars and each other, with soft depth. */
@@ -27,7 +28,7 @@ const STORAGE_KEY = "owo:settings:v1";
 const DEFAULTS: OwoSettings = {
   layout: "default",
   adaptiveOpen: "hover",
-  botsRail: true,
+  botsShown: false,
   compactComposer: true,
   roundedFrame: true,
   windowTransparency: true,
@@ -65,7 +66,7 @@ function setFlag(name: string, on: boolean) {
 function applyToDocument(settings: OwoSettings) {
   setFlag("owoAutohideHeader", settings.layout === "adaptive");
   setFlag("owoAutohidePanels", settings.layout === "adaptive");
-  setFlag("owoBots", settings.botsRail);
+  setFlag("owoBots", settings.botsShown);
   setFlag("owoOpenOnClick", settings.adaptiveOpen === "click");
   setFlag("owoCompactComposer", settings.compactComposer);
   setFlag("owoFlat", !settings.roundedFrame);

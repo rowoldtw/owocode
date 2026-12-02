@@ -110,8 +110,8 @@ export function OwoSettingsSection() {
         description={gt("Show a rail of bots along the chat's left edge.")}
         control={
           <Switch
-            checked={settings.botsRail}
-            onCheckedChange={(checked) => updateOwoSettings({ botsRail: Boolean(checked) })}
+            checked={settings.botsShown}
+            onCheckedChange={(checked) => updateOwoSettings({ botsShown: Boolean(checked) })}
             aria-label={gt("Bots")}
           />
         }

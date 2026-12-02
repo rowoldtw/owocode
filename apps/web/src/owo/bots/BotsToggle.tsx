@@ -8,7 +8,7 @@ import { updateOwoSettings, useOwoSettings } from "../settings";
 
 export function OwoBotsToggle() {
   const gt = useGT();
-  const { botsRail } = useOwoSettings();
+  const { botsShown } = useOwoSettings();
   return (
     <SharedTooltipTrigger
       render={<span className="flex shrink-0" />}
@@ -17,8 +17,8 @@ export function OwoBotsToggle() {
     >
       <Toggle
         className="shrink-0 [-webkit-app-region:no-drag]"
-        pressed={botsRail}
-        onPressedChange={(pressed) => updateOwoSettings({ botsRail: pressed })}
+        pressed={botsShown}
+        onPressedChange={(pressed) => updateOwoSettings({ botsShown: pressed })}
         aria-label={gt("Toggle bots")}
         variant="ghost"
         size="sm"
