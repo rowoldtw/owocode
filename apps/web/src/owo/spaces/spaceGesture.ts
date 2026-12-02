@@ -1,7 +1,9 @@
-// owo: the spaces swipe tracker, DOM-free for tests. The desktop brackets each trackpad touch with
-// begin/end, and the end arrives as the fingers lift, so a swipe is one bracket. Swiping far enough
-// arms a switch, which happens on lift; swiping back first disarms it. Without brackets (web) a
-// quiet gap ends the swipe. Nothing moves before the switch: the caller only shows progress.
+// owo: the spaces swipe tracker, DOM-free for tests. Swiping far enough arms a switch, which
+// happens once the fingers let go: the desktop's end-of-touch signal, coasting setting in (macOS
+// momentum decays at a near-constant rate), or the caller's short quiet timer. Swiping back first
+// disarms it. Nothing moves before the switch: the caller only shows progress.
+
+import { isMomentumTail } from "../../components/HistorySwipeNavigation";
 
 export type SwipeDirection = "next" | "previous";
 
@@ -18,23 +20,29 @@ export const GESTURE_END_MS = 220;
 /** With brackets, a backstop in case an end never arrives. */
 export const BRACKETED_GESTURE_END_MS = 1500;
 
+const MOMENTUM_SAMPLES = 5;
+
 export interface SwipeFrame {
   /** 0–1, how close the swipe is to arming (0 when there's nothing to switch to). */
   readonly progress: number;
   /** The space being swiped towards, when there is one. */
   readonly toward: SwipeDirection | null;
-  /** Far enough: lifting now switches. */
+  /** Far enough: letting go now switches. */
   readonly armed: boolean;
+  /** Armed and already coasting: switch now (`end()` gives the direction). */
+  readonly released: boolean;
 }
 
 type State =
   | { readonly kind: "idle" }
   | { readonly kind: "pending"; sumX: number; sumY: number }
-  | { readonly kind: "tracking"; travel: number; armed: SwipeDirection | null }
+  | { readonly kind: "tracking"; travel: number; armed: SwipeDirection | null; deltas: number[] }
+  // Switched while coasting: the rest of that coast is ignored.
+  | { readonly kind: "spent" }
   // Vertical scroll: none of it is a swipe.
   | { readonly kind: "ignored" };
 
-const REST: SwipeFrame = { progress: 0, toward: null, armed: false };
+const REST: SwipeFrame = { progress: 0, toward: null, armed: false, released: false };
 
 export function createSpaceGesture(options: { readonly endAfterMs?: number } = {}) {
   const endAfterMs = options.endAfterMs ?? GESTURE_END_MS;
@@ -55,7 +63,9 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
     tracking.travel = Math.max(-MAX_TRAVEL, Math.min(MAX_TRAVEL, tracking.travel));
     const progress = Math.min(1, Math.abs(tracking.travel) / SWITCH_DISTANCE);
     tracking.armed = progress >= 1 ? direction : null;
-    return { progress, toward: direction, armed: tracking.armed !== null };
+    const along = tracking.deltas.map((delta) => (direction === "next" ? delta : -delta));
+    const released = tracking.armed !== null && isMomentumTail(along);
+    return { progress, toward: direction, armed: tracking.armed !== null, released };
   };
 
   return {
@@ -64,7 +74,7 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
      * wheel events, so a swipe already being followed carries on.
      */
     begin(): void {
-      if (state.kind === "ignored") state = { kind: "idle" };
+      if (state.kind === "ignored" || state.kind === "spent") state = { kind: "idle" };
     },
     /** One wheel event. Returns null when it isn't part of a swipe. */
     wheel(
@@ -79,6 +89,7 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
 
       switch (state.kind) {
         case "ignored":
+        case "spent":
           return null;
         case "pending": {
           state.sumX += deltaX;
@@ -89,13 +100,14 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
             state = { kind: "ignored" };
             return null;
           }
-          const tracking: State = { kind: "tracking", travel: sumX, armed: null };
+          const tracking: State = { kind: "tracking", travel: sumX, armed: null, deltas: [] };
           state = tracking;
           return track(tracking, hasSpace);
         }
         case "tracking": {
           if (deltaX === 0) return null;
           state.travel += deltaX;
+          state.deltas = [...state.deltas.slice(1 - MOMENTUM_SAMPLES), deltaX];
           return track(state, hasSpace);
         }
       }
@@ -107,6 +119,12 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
       const armed = state.kind === "tracking" ? state.armed : null;
       state = { kind: "idle" };
       lastAt = Number.NEGATIVE_INFINITY;
+      return armed;
+    },
+    /** Switch now while the coast is still going, ignoring the rest of it. */
+    release(): SwipeDirection | null {
+      const armed = state.kind === "tracking" ? state.armed : null;
+      state = { kind: "spent" };
       return armed;
     },
   };

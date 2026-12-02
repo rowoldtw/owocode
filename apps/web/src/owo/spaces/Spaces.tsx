@@ -24,6 +24,8 @@ interface Space {
 const ENTER_ANIMATION_MS = 220;
 /** The old list slides out this long before the new space's threads render. */
 const LEAVE_ANIMATION_MS = 90;
+/** Armed, no movement for this long counts as letting go. */
+const ARMED_IDLE_MS = 140;
 
 /** The project scope button beside search (Sidebar.tsx marks it). */
 const spaceIcon = () => document.querySelector<HTMLElement>("[data-owo-space-icon]");
@@ -102,10 +104,10 @@ export function OwoSpaces(props: {
         else delete element.dataset.owoSpaceArmed;
       }
     };
-    const endGesture = () => {
+    const endGesture = (coasting = false) => {
       window.clearTimeout(endTimer);
       const wasActive = gesture.isActive();
-      const direction = gesture.end();
+      const direction = coasting ? gesture.release() : gesture.end();
       if (!wasActive) return;
       if (direction === null) {
         flag(listRef.current, "owoSpaceSettling", "");
@@ -126,12 +128,16 @@ export function OwoSpaces(props: {
         event.timeStamp,
         (direction) => targetFor(direction) !== null,
       );
-      // Every event of the swipe keeps it alive.
+      // Every event of the swipe keeps it alive; once armed, the fingers going still lets go.
       if (gesture.isActive()) {
         window.clearTimeout(endTimer);
-        endTimer = window.setTimeout(endGesture, endAfterMs);
+        endTimer = window.setTimeout(endGesture, frame?.armed ? ARMED_IDLE_MS : endAfterMs);
       }
       if (frame === null) return;
+      if (frame.released) {
+        endGesture(true);
+        return;
+      }
       // Follow the fingers directly: a settle transition left over from a pause would drag.
       delete listRef.current?.dataset.owoSpaceSettling;
       delete spaceIcon()?.dataset.owoSpaceSettling;
@@ -139,7 +145,7 @@ export function OwoSpaces(props: {
     };
     document.addEventListener("wheel", onWheel, { passive: true });
     const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => gesture.begin());
-    const unsubscribeEnd = bridge?.onTrackpadScrollEnd(endGesture);
+    const unsubscribeEnd = bridge?.onTrackpadScrollEnd(() => endGesture());
     return () => {
       document.removeEventListener("wheel", onWheel);
       unsubscribeBegin?.();

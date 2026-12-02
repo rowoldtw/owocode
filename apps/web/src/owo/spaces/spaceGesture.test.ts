@@ -39,6 +39,18 @@ describe("createSpaceGesture", () => {
     expect(gesture.end()).toBe("next");
   });
 
+  it("lets go as soon as an armed swipe starts coasting, ignoring the rest of the coast", () => {
+    const gesture = createSpaceGesture({ endAfterMs: BRACKETED_GESTURE_END_MS });
+    gesture.begin();
+    const coast = Array.from({ length: 8 }, (_, index) => 40 * 0.85 ** (index + 1));
+    const { frames, end } = swipe(gesture, [40, 40, 40, 40, ...coast], 0);
+    const releasedAt = frames.findIndex((frame) => frame?.released);
+    expect(releasedAt).toBeGreaterThan(3);
+    expect(gesture.release()).toBe("next");
+    const { frames: rest } = swipe(gesture, coast, end);
+    expect(rest.every((frame) => frame === null)).toBe(true);
+  });
+
   it("doesn't switch when lifted short of the switch point", () => {
     const gesture = createSpaceGesture();
     swipe(gesture, [step, step, step], 0);
