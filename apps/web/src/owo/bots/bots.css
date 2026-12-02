@@ -108,3 +108,74 @@
   line-height: 1.4;
   color: var(--foreground);
 }
+
+/* What a bot is doing, on its tile: a sweep round the edge while it works, a dot when it needs
+   you (pulsing twice as it starts waiting) or failed, nothing when idle. The sweep steps at about
+   10 frames a second, so a busy bot doesn't keep the GPU drawing at the display's full rate. */
+@property --owo-bot-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes owo-bot-sweep {
+  to {
+    --owo-bot-sweep: 360deg;
+  }
+}
+@keyframes owo-bot-call {
+  50% {
+    scale: 1.6;
+    opacity: 0.55;
+  }
+}
+[data-owo-bot-tile] {
+  position: relative;
+}
+[data-owo-bot-tile]::before,
+[data-owo-bot-tile]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+[data-owo-bot-tile]::before {
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--owo-bot-sweep),
+    var(--primary) 0 28%,
+    color-mix(in srgb, var(--primary) 18%, transparent) 28%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+[data-owo-bot-tile][data-owo-bot-activity="running"]::before {
+  opacity: 1;
+  animation: owo-bot-sweep 1.6s steps(16) infinite;
+}
+[data-owo-bot-tile]::after {
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--owo-frame-solid, var(--background));
+}
+[data-owo-bot-tile][data-owo-bot-activity="needs-you"]::after {
+  opacity: 1;
+  background-color: var(--warning, #d97706);
+  animation: owo-bot-call 700ms ease-in-out 2;
+}
+[data-owo-bot-tile][data-owo-bot-activity="failed"]::after {
+  opacity: 1;
+  background-color: var(--destructive, #dc2626);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-owo-bot-tile]::before,
+  [data-owo-bot-tile]::after {
+    animation: none !important;
+  }
+}

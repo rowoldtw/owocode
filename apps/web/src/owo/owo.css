@@ -1064,6 +1064,10 @@ html[data-owo-autohide-panels] [data-owo-bots-rail]:is(:hover, :focus-within) > 
   opacity: 1;
   transition-delay: 0s;
 }
+/* Beside the bots rail the card's bottom-left curves into it too. */
+html[data-owo-vibrancy] [data-owo-bots-rail] + :has(> [data-chat-header]) {
+  --owo-corner-bl: var(--owo-radius);
+}
 html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-owo-bots-rail]
   + :has(> [data-chat-header]) {

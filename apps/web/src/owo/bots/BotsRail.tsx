@@ -5,7 +5,7 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { PlusIcon } from "lucide-react";
-import { useState, type MouseEvent } from "react";
+import { useState, type ComponentProps, type MouseEvent } from "react";
 
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { resolveSidebarThreadStatus } from "../../components/Sidebar.logic";
@@ -78,9 +78,8 @@ function BotsRail(props: {
             <ThreadHoverCardTrigger
               card={<BotPeek bot={bot} />}
               render={
-                <button
-                  type="button"
-                  data-owo-bot-tile=""
+                <BotTileButton
+                  bot={bot}
                   aria-label={bot.name}
                   aria-current={
                     routeRef !== null &&
@@ -124,11 +123,19 @@ function BotsRail(props: {
   );
 }
 
+/** A tile shows what its bot is doing (bots.css animates by data-owo-bot-activity). */
+function BotTileButton({ bot, ...props }: ComponentProps<"button"> & { readonly bot: OwoBot }) {
+  const threadRef = bot.threadId === null ? null : scopeThreadRef(bot.environmentId, bot.threadId);
+  const shell = useThreadShell(threadRef);
+  const activity = shell === null ? "idle" : botActivity(resolveSidebarThreadStatus(shell));
+  return <button type="button" data-owo-bot-tile="" data-owo-bot-activity={activity} {...props} />;
+}
+
 const PEEK_MESSAGE_CHARS = 280;
 
 /**
- * Mounted only while its hover card is open, so tiles subscribe to nothing. Shells carry no
- * message text, so the card reads the thread's detail, which closes again with the card.
+ * Mounted only while its hover card is open. Shells carry no message text, so the card reads the
+ * thread's detail, which closes again with the card.
  */
 function BotPeek(props: { readonly bot: OwoBot }) {
   const gt = useGT();
