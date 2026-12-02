@@ -38,6 +38,8 @@ export function LabsSettingsPanel() {
   const gt = useGT();
   return (
     <SettingsPageContainer>
+      {/* owo: OwO's own options, first on the page. */}
+      <OwoSettingsSection />
       <SettingsSection id="beta" title={gt("Beta")}>
         <BoringSidebarRow />
         {/* Clerk is only mounted when this build has T3 Connect. */}
@@ -50,7 +52,6 @@ export function LabsSettingsPanel() {
         <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
       </SettingsSection>
-      <OwoSettingsSection />
     </SettingsPageContainer>
   );
 }

@@ -43,6 +43,8 @@
   --owo-peek: 0.75rem;
 }
 :root.dark {
+  /* the window's material reads bright behind a dark page; darken the sidebar over it */
+  --owo-sidebar-tint: 45%;
   --owo-frame-solid: color-mix(in srgb, var(--background), white 7%);
   --owo-card-lift: 0 0 1px rgb(0 0 0 / 0.5), 0 2px 16px rgb(0 0 0 / 0.3);
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.5), 0 0 16px rgb(0 0 0 / 0.35);
@@ -674,7 +676,7 @@ html[data-owo-vibrancy] [data-user-message-bubble] {
   background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
 }
 :root.dark[data-owo-vibrancy] [data-user-message-bubble] {
-  background-color: rgb(0 0 0 / 0.24);
+  background-color: rgb(255 255 255 / 0.08);
 }
 
 /* The composer floats a little above the card. */

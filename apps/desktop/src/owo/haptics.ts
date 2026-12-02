@@ -33,6 +33,12 @@ export function installOwoHaptics(
       return null;
     }
     const child = NodeChildProcess.spawn(helperPath, [], { stdio: ["pipe", "ignore", "ignore"] });
+    // A helper that dies (or never starts) turns the next tick's write into EPIPE; unhandled,
+    // that pops Electron's main-process error dialog.
+    child.stdin?.on("error", () => {
+      unavailable = true;
+      if (helper === child) helper = null;
+    });
     child.on("exit", () => {
       if (helper === child) helper = null;
     });
@@ -46,7 +52,7 @@ export function installOwoHaptics(
   Electron.ipcMain.on(OWO_HAPTIC_CHANNEL, () => {
     if (unavailable) return;
     helper ??= start();
-    helper?.stdin?.write("tick\n");
+    if (helper?.stdin?.writable) helper.stdin.write("tick\n");
   });
   Electron.app.on("will-quit", () => helper?.kill());
 }

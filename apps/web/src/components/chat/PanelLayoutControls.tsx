@@ -96,7 +96,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       data-panel-layout-controls
     >
       {showThreadPanelControl ? threadPanelControl : null}
-      <OwoBotsToggle /> {/* owo: */}
+      {showThreadPanelControl ? <OwoBotsToggle /> : null} {/* owo: */}
       {showTerminalControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
