@@ -39,15 +39,15 @@ export function OwoSubagentGroup(props: {
   /** The parent is open, or stands in for one of its open sub-agents. */
   readonly parentActive: boolean;
 }) {
-  const { environmentId, threadId, parentActive } = props;
+  const { environmentId, threadId } = props;
   const subagents = useSubagentsOf(environmentId, threadId);
-  // The shell leaves finished sub-agents out; read the open thread's whole family so its group
-  // shows them too. Other rows show only what is running, which the shell always carries.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds the open parent's family in the thread family registry while it is open
-  useEffect(() => {
-    if (!parentActive) return;
-    return threadFamilies.mount(appAtomRegistry, environmentId, threadId);
-  }, [environmentId, threadId, parentActive]);
+  // The shell leaves finished sub-agents out; read each row's family (one cached request per
+  // shell generation) so every group lists them, not only the open thread's.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds this row's family in the thread family registry while the row is shown
+  useEffect(
+    () => threadFamilies.mount(appAtomRegistry, environmentId, threadId),
+    [environmentId, threadId],
+  );
   if (subagents.length === 0) return null;
   return <SubagentCards {...props} subagents={subagents} />;
 }
