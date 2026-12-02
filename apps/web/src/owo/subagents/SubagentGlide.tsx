@@ -2,7 +2,7 @@
 // current row (subagents.css); when the current row changes it slides over from the old one.
 import { useLayoutEffect, useRef } from "react";
 
-import { PARENT_GLIDE_KEY } from "./subagentShelf";
+import { PARENT_GLIDE_KEY } from "./glideTarget";
 
 const GLIDE_DURATION_MS = 220;
 const GLIDE_EASING = "cubic-bezier(0.2, 0, 0, 1)";

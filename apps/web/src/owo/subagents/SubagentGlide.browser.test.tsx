@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 import { SubagentGlide } from "./SubagentGlide";
-import { PARENT_GLIDE_KEY } from "./subagentShelf";
+import { PARENT_GLIDE_KEY } from "./glideTarget";
 import "../owo.css";
 import "./subagents.css";
 
@@ -21,7 +21,7 @@ function Group(props: { readonly target: string }) {
         </div>
         <ul data-owo-subagent-group="">
           {["a", "b"].map((id) => (
-            <li key={id} data-owo-subagent-item="">
+            <li key={id}>
               <button
                 type="button"
                 data-owo-subagent=""
