@@ -52,6 +52,21 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
+          // owo: the fork's default theme (apps/web/src/owo/theme.ts).
+          owo: {
+            light: {
+              background: "#f3f3f3",
+              foreground: "#0a0a0a",
+              accent: "#6f9ba6",
+              chrome: "#f3f3f3",
+            },
+            dark: {
+              background: "#141414",
+              foreground: "#fafafa",
+              accent: "#88c0d0",
+              chrome: "#141414",
+            },
+          },
           "t3-chat": {
             light: {
               background: "oklch(0.982446 0.010114 325.653)",
@@ -219,7 +234,8 @@
         };
 
         try {
-          const storedTheme = window.localStorage.getItem("t3code:theme");
+          // owo: nothing stored means the default OwO theme, which follows the OS.
+          const storedTheme = window.localStorage.getItem("t3code:theme") ?? "owo";
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
             "t3-chat-dark": "t3-chat",
@@ -262,7 +278,7 @@
               ? "system"
               : storedFollowSystem === "false"
                 ? preferenceMode
-                : theme === "system"
+                : theme === "system" || theme === "owo"
                   ? "system"
                   : preferenceMode;
           // A valid mix half for the wanted appearance takes over: it decides

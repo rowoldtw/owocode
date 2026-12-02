@@ -23,7 +23,8 @@ import {
   type ThemeDefinition,
   type ThemeHalves,
 } from "../../themePalette";
-import { OWO_LISTED_THEMES } from "../../owo/theme";
+import { owoPickerThemes } from "../../owo/pickerThemes";
+import { OWO_THEME } from "../../owo/theme";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -50,9 +51,6 @@ import {
 } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT } from "gt-react";
-
-// owo: OwO replaces the upstream built-ins in the list.
-const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = OWO_LISTED_THEMES;
 
 function collectionVariantLabels(themes: ReadonlyArray<ThemeDefinition>): ReadonlyArray<string> {
   if (themes.length === 0) return [];
@@ -614,7 +612,8 @@ export function ThemeLibrary({
     // Read raw halves before persistTheme clears them; themeHalves omits published themes not yet streamed
     // in.
     const storedHalves = readThemeHalvesRaw();
-    if (removesBase && !persistTheme(appearanceMode === "system" ? "system" : appearanceMode)) {
+    // owo: removing the active theme falls back to the OwO default.
+    if (removesBase && !persistTheme(OWO_THEME.id)) {
       return;
     }
     for (const appearance of ["light", "dark"] as const) {
@@ -782,7 +781,8 @@ export function ThemeLibrary({
           theme={standardTheme}
         />
       ))}
-      {MAINTAINER_THEMES.map((maintainerTheme) => {
+      {/* owo: OwO replaces the upstream built-ins, which show only while in use. */}
+      {owoPickerThemes(theme, themeHalves).map((maintainerTheme) => {
         const card = getThemeCardDefinition(maintainerTheme);
         return (
           <ThemeLibraryCard
