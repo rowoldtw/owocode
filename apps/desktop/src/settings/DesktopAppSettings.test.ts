@@ -138,10 +138,10 @@ describe("DesktopSettings", () => {
           yield* settings.setWslDistro("Ubuntu");
           yield* settings.setServerExposureMode("network-accessible");
           const before = yield* settings.get;
-          assert.isTrue((yield* settings.setLocalEnvironmentEnabled(false)).changed);
-          assert.deepEqual(yield* settings.load, { ...before, localEnvironmentEnabled: false });
-          assert.isFalse((yield* settings.setLocalEnvironmentEnabled(false)).changed);
-          yield* settings.setLocalEnvironmentEnabled(true);
+          assert.isTrue((yield* settings.setLocalEnvironmentEnabled(true)).changed);
+          assert.deepEqual(yield* settings.load, { ...before, localEnvironmentEnabled: true });
+          assert.isFalse((yield* settings.setLocalEnvironmentEnabled(true)).changed);
+          yield* settings.setLocalEnvironmentEnabled(false);
           assert.deepEqual(yield* settings.load, before);
         }),
       ),
@@ -224,7 +224,7 @@ describe("DesktopSettings", () => {
 
         assert.deepEqual(yield* settings.load, {
           linuxPasswordStore: "auto",
-          localEnvironmentEnabled: true,
+          localEnvironmentEnabled: false,
           mainWindowBounds: { x: 120, y: 80, width: 1280, height: 900 },
           mainWindowMaximized: false,
           serverExposureMode: "network-accessible",
@@ -240,7 +240,7 @@ describe("DesktopSettings", () => {
     ),
   );
 
-  it.effect("keeps Local environment off when another value in the file is unreadable", () =>
+  it.effect("keeps Local environment on when another value in the file is unreadable", () =>
     withSettings(
       Effect.gen(function* () {
         const environment = yield* DesktopEnvironment.DesktopEnvironment;
@@ -249,14 +249,14 @@ describe("DesktopSettings", () => {
         yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
         yield* fileSystem.writeFileString(
           environment.desktopSettingsPath,
-          `{ "localEnvironmentEnabled": false, "serverExposureMode": "tailnet" }\n`,
+          `{ "localEnvironmentEnabled": true, "serverExposureMode": "tailnet" }\n`,
         );
 
-        assert.isFalse((yield* settings.load).localEnvironmentEnabled);
+        assert.isTrue((yield* settings.load).localEnvironmentEnabled);
         yield* settings.setMainWindowBounds({ x: 10, y: 20, width: 800, height: 600 }, false);
         assert.include(
           yield* fileSystem.readFileString(environment.desktopSettingsPath),
-          `"localEnvironmentEnabled":false`,
+          `"localEnvironmentEnabled":true`,
         );
       }),
     ),
@@ -377,7 +377,7 @@ describe("DesktopSettings", () => {
 
         assert.deepEqual(yield* settings.load, {
           linuxPasswordStore: "auto",
-          localEnvironmentEnabled: true,
+          localEnvironmentEnabled: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",
@@ -406,7 +406,7 @@ describe("DesktopSettings", () => {
 
         assert.deepEqual(yield* settings.load, {
           linuxPasswordStore: "auto",
-          localEnvironmentEnabled: true,
+          localEnvironmentEnabled: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",

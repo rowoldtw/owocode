@@ -28,7 +28,7 @@ T3CODE_DESKTOP_VERSION=$(git describe --tags --abbrev=0 --exclude 'v*-*' | sed '
   vp run dist:desktop:dmg:arm64        # unsigned dmg in release/
 ```
 
-it shares `~/.t3` with t3 code (same threads and settings), so run one or the other, not both. see [OWO.md](../OWO.md) for how the fork is put together and kept up to date.
+it runs next to t3 code as a client of t3 code's server (pair it once from t3 code's settings → sharing & access), so both show the same threads. owo keeps its own settings in `~/.owo`. see [OWO.md](../OWO.md) for how the fork is put together and kept up to date.
 
 ## license
 

@@ -7,12 +7,12 @@ personal fork of [t3 code](https://github.com/pingdotgg/t3code). unofficial, not
 - `owo` branch = latest upstream **stable** tag + owo commits on top (each prefixed `owo:`)
 - remotes: `upstream` = pingdotgg/t3code (push disabled), `origin` = rowoldtw/owocode (public, actions off)
 - server code is never touched, so the phone app and t3 connect keep working
-- shares `~/.t3` with t3 code: same threads, settings, connect link. run one app at a time
+- runs beside t3 code as a client of its server: owo keeps its own `~/.owo` home with local environment off, and is paired once with t3 code (settings → sharing & access → pairing link, then add environment in owo). same threads and projects, and installing an owo build never stops the server. owo only works while t3 code is open, unless its local environment is turned on (that one starts empty in `~/.owo`)
 - keeps the `t3code://` scheme on purpose: the server only accepts the renderer from `t3code://app`
 
 ## rules
 
-1. never run an older build against `~/.t3` after a newer one used it (db migrations only go forward). same goes for switching back to official t3 code
+1. never run an older build against a t3 home after a newer one used it (db migrations only go forward). owo's own server uses `~/.owo`, so this only matters if `T3CODE_HOME` points it at `~/.t3`
 2. pure looks go in a theme's custom css first (settings → appearance → create theme), not code
 3. features live in `apps/web/src/owo/`, with one-line hooks into upstream files
 4. one commit per change, `owo:` prefix, with a test when it's behavior
