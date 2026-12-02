@@ -8,9 +8,14 @@ app="/Applications/OwO Code.app"
 log="$HOME/Library/Logs/owo-install.log"
 
 if [[ "${1:-}" == "--detach" ]]; then
-  dmg="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+  # launchd jobs can't read ~/Documents (macOS privacy rules), where the repo lives, so the job
+  # runs from copies of this script and the dmg outside it.
+  stage="$HOME/Library/Caches/owo-install"
+  mkdir -p "$stage"
+  cp "$0" "$stage/owo-install.sh"
+  cp "$2" "$stage/owo.dmg"
   launchctl remove dev.owo.install 2>/dev/null || true
-  launchctl submit -l dev.owo.install -o "$log" -e "$log" -- /bin/bash "$(cd "$(dirname "$0")" && pwd)/owo-install.sh" --from-launchd "$dmg"
+  launchctl submit -l dev.owo.install -o "$log" -e "$log" -- /bin/bash "$stage/owo-install.sh" --from-launchd "$stage/owo.dmg"
   echo "installer waiting in the background. quit OwO Code (cmd+q) and it reopens on the new build. log: $log"
   exit 0
 fi
@@ -24,7 +29,8 @@ dmg="$1"
 [[ -f "$dmg" ]] || { echo "no dmg at $dmg" >&2; exit 1; }
 
 # -i: the app was called "owo code" before the rename, and APFS paths ignore case anyway
-running() { pgrep -fi "^/Applications/owo code.app/Contents/MacOS/owo code" >/dev/null; }
+# only the app itself, not helpers started with arguments that can outlive it for a moment
+running() { pgrep -afi "^/Applications/owo code.app/Contents/MacOS/owo code( -psn[^ ]*)?$" >/dev/null; }
 reopen=0
 if running; then
   reopen=1
