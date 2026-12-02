@@ -7,6 +7,7 @@ import { startOwoComposerUnderlay } from "./composerUnderlay";
 import { startOwoDetailsMotion } from "./detailsMotion";
 import { startOwoGlassUnderlay } from "./glassUnderlay";
 import { startOwoQuietScrollbars } from "./quietScrollbars";
+import { startOwoTuckedPanels } from "./tuckedPanels";
 import { startOwoSettings } from "./settings";
 import { startOwoWindowButtons } from "./windowButtons";
 
@@ -25,4 +26,5 @@ if (typeof document !== "undefined") {
   startOwoSettings();
   startOwoDetailsMotion();
   startOwoQuietScrollbars();
+  startOwoTuckedPanels();
 }

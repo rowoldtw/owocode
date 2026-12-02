@@ -72,6 +72,38 @@ export function OwoSettingsSection() {
           </Select>
         }
       />
+      {settings.layout === "adaptive" ? (
+        <SettingsRow
+          devicePreference
+          title={gt("Open tucked panels")}
+          description={gt(
+            "On hover opens them as soon as the pointer reaches them. On click makes them bulge out with a light tick first, and a click opens them.",
+          )}
+          control={
+            <Select
+              value={settings.adaptiveOpen}
+              onValueChange={(value) => {
+                if (value === "hover" || value === "click")
+                  updateOwoSettings({ adaptiveOpen: value });
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                className="w-full min-w-0"
+                aria-label={gt("Open tucked panels")}
+              >
+                <SelectValue>
+                  {settings.adaptiveOpen === "click" ? gt("On click") : gt("On hover")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup align="end" alignItemWithTrigger={false}>
+                <SelectItem value="hover">{gt("On hover")}</SelectItem>
+                <SelectItem value="click">{gt("On click")}</SelectItem>
+              </SelectPopup>
+            </Select>
+          }
+        />
+      ) : null}
       <SettingsRow
         devicePreference
         title={gt("Bots")}
