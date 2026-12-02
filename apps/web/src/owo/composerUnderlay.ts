@@ -1,49 +1,40 @@
 // @effect-diagnostics globalTimers:off -- A plain DOM poll that re-finds the composer across routes, outside any Effect fiber.
-// owo: the composer frosts the messages behind it with backdrop-filter, which only hides them
-// when the backdrop is opaque. Under vibrancy the page is translucent, so Chromium leaves a
-// crisp copy showing through. A patch of the page color in the composer card's exact shape sits
-// under the messages (owo.css styles [data-owo-composer-underlay]), so the card frosts a solid
-// backdrop like stock and nothing outside the card changes.
+// owo: no message passes behind the composer. This follows the composer card and tells owo.css
+// how far above the list's bottom edge it starts (--owo-composer-clear, on the list), where the
+// list fades out. With nothing behind it, the composer's frosting needs no opaque patch either.
 
 import { observeResize } from "../lib/observeResize";
 
 const REATTACH_INTERVAL_MS = 500;
+/** Room between the last visible line of the conversation and the composer. */
+const CLEARANCE_PX = 8;
 
 export function startOwoComposerUnderlay(): void {
-  let shell: HTMLElement | null = null;
-  let host: HTMLElement | null = null;
-  const patch = document.createElement("div");
-  patch.dataset.owoComposerUnderlay = "";
-  patch.setAttribute("aria-hidden", "true");
+  let card: HTMLElement | null = null;
+  let column: HTMLElement | null = null;
+  let scroller: HTMLElement | null = null;
 
   const update = () => {
-    if (shell === null || host === null || !shell.isConnected || !host.isConnected) return;
-    const card = shell.getBoundingClientRect();
-    const box = host.getBoundingClientRect();
-    // The frosted surface is the shell's ::before; match its rounded corners.
-    patch.style.borderRadius = getComputedStyle(shell, "::before").borderTopLeftRadius;
-    patch.style.transform = `translate(${card.left - box.left}px, ${card.top - box.top}px)`;
-    patch.style.width = `${card.width}px`;
-    patch.style.height = `${card.height}px`;
+    if (card === null || scroller === null || !card.isConnected || !scroller.isConnected) return;
+    const clear =
+      scroller.getBoundingClientRect().bottom - card.getBoundingClientRect().top + CLEARANCE_PX;
+    scroller.style.setProperty("--owo-composer-clear", `${Math.max(0, clear)}px`);
   };
   let stopObserving: (() => void) | null = null;
 
   const attach = () => {
-    const nextShell = document.querySelector<HTMLElement>('[data-slot="composer-shell"]');
-    const nextHost =
-      document.querySelector<HTMLElement>(".messages-timeline-scroll")?.parentElement ?? null;
-    if (nextShell === shell && nextHost === host && patch.parentElement === host) return;
+    const nextCard = document.querySelector<HTMLElement>('[data-slot="composer-host"]');
+    const nextColumn = nextCard?.closest<HTMLElement>(":has(> [data-chat-header])") ?? null;
+    const nextScroller =
+      nextColumn?.querySelector<HTMLElement>(".messages-timeline-scroll") ?? null;
+    if (nextCard === card && nextColumn === column && nextScroller === scroller) return;
     stopObserving?.();
     stopObserving = null;
-    shell = nextShell;
-    host = nextHost;
-    if (shell === null || host === null) {
-      patch.remove();
-      return;
-    }
-    // Appended last so React's own children keep their positions; z-index puts it underneath.
-    host.append(patch);
-    stopObserving = observeResize([shell, host], update);
+    card = nextCard;
+    column = nextColumn;
+    scroller = nextScroller;
+    if (card === null || column === null || scroller === null) return;
+    stopObserving = observeResize([card, column], update);
     update();
   };
 

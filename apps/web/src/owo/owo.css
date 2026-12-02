@@ -358,16 +358,18 @@ html[data-owo-vibrancy] [data-chat-header] + * :has(> .messages-timeline-scroll)
   margin-top: calc(-1 * var(--workspace-topbar-height));
   height: calc(100% + var(--workspace-topbar-height));
 }
-/* Stock fades the list's top edge (scrollbar excluded); here the fade sits just under the bar. */
-html[data-owo-vibrancy]:not([data-owo-autohide-header])
-  [data-chat-header]
-  + *
-  .messages-timeline-scroll {
+/* Stock fades the list's top edge (scrollbar excluded); here the fade sits just under the bar, and
+   the list also fades out just above the composer, so no message passes behind it. */
+html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
+  --owo-list-top: var(--workspace-topbar-height);
+  --owo-list-fade: var(--workspace-titlebar-scroll-fade-height);
   mask-image:
     linear-gradient(
       to bottom,
-      transparent var(--workspace-topbar-height),
-      #000 calc(var(--workspace-topbar-height) + var(--workspace-titlebar-scroll-fade-height))
+      transparent var(--owo-list-top),
+      #000 calc(var(--owo-list-top) + var(--owo-list-fade)),
+      #000 calc(100% - var(--owo-composer-clear, 0px) - var(--owo-list-fade)),
+      transparent calc(100% - var(--owo-composer-clear, 0px))
     ),
     linear-gradient(#000, #000);
   mask-position: top, right;
@@ -395,6 +397,9 @@ html[data-owo-vibrancy][data-owo-autohide-header] [data-chat-header] {
     translate 220ms var(--owo-ease) 400ms,
     opacity 160ms var(--owo-ease) 400ms;
 }
+html[data-owo-vibrancy][data-owo-autohide-header] [data-chat-header] + * .messages-timeline-scroll {
+  --owo-list-top: 0px;
+}
 html[data-owo-vibrancy][data-owo-autohide-header] [data-chat-header]:is(:hover, :focus-within) {
   translate: 0 0;
   opacity: 1;
@@ -407,17 +412,6 @@ html[data-owo-vibrancy][data-owo-autohide-header]
   --owo-corner: 0px;
 }
 
-/* The composer frosts what's behind it with backdrop-filter, which only hides it over an opaque
-   backdrop. owo/composerUnderlay.ts sizes this patch to the composer card; it sits under the
-   messages, so only the card ever covers it. */
-html[data-owo-vibrancy] [data-owo-composer-underlay] {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  background-color: var(--background);
-  pointer-events: none;
-}
 html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
   padding-top: calc(var(--workspace-topbar-height) + 1.25rem);
 }
@@ -666,7 +660,16 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   }
 }
 
-/* The composer floats a little over the messages. */
+/* Your messages sit in a darker, see-through bubble, the glass behind the card tinting it like the
+   sidebar (the stock bubble is the page color, so it barely shows on the card). */
+html[data-owo-vibrancy] [data-user-message-bubble] {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
+}
+:root.dark[data-owo-vibrancy] [data-user-message-bubble] {
+  background-color: rgb(0 0 0 / 0.24);
+}
+
+/* The composer floats a little above the card. */
 html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.05),
@@ -676,6 +679,44 @@ html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.3),
     0 10px 28px -10px rgb(0 0 0 / 0.55);
+}
+
+/* One-row composer: attach, then the message, then the model, mic and send, all bottom-aligned so
+   the row grows upward as the message wraps. Narrow composers keep stock's two rows. */
+@container composer-surface (min-width: 560px) {
+  [data-slot="composer-host"] form > .relative > .group > .rounded-2xl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  [data-slot="composer-host"] form > .relative > .group > .rounded-2xl > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0.75rem 0.25rem 0.625rem;
+  }
+  [data-slot="composer-host"] .composer-tiptap {
+    min-height: 1.5rem;
+  }
+  [data-slot="composer-host"] form > .relative > .group > .rounded-2xl > :last-child {
+    display: contents;
+  }
+  [data-slot="composer-host"]
+    form
+    > .relative
+    > .group
+    > .rounded-2xl
+    > :last-child
+    > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 0 0.4375rem 0.5rem;
+  }
+  [data-slot="composer-host"] form > .relative > .group > .rounded-2xl > :last-child > :last-child {
+    grid-column: 3;
+    grid-row: 1;
+    flex: none;
+    padding: 0 0.5rem 0.375rem 0;
+  }
 }
 
 /* The model picker grows out of its button and shrinks back into it: the menu starts clipped to
@@ -743,11 +784,36 @@ html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
   }
 }
 
-/* Scrollbars show only while their scroller moves (owo/quietScrollbars.ts) or under the pointer. */
-:not(iframe):not([data-owo-scrolling])::-webkit-scrollbar-thumb {
-  background: transparent;
+/* Scrollbars show only while their scroller moves (owo/quietScrollbars.ts) or under the pointer,
+   fading out after. Scrollbar parts can't transition, so they read an animated, registered alpha
+   from their scroller instead. */
+@property --owo-thumb-alpha {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
-:not(iframe):not([data-owo-scrolling])::-webkit-scrollbar-thumb:hover {
+@keyframes owo-thumb-out {
+  from {
+    --owo-thumb-alpha: 1;
+  }
+  to {
+    --owo-thumb-alpha: 0;
+  }
+}
+[data-owo-scrolling] {
+  --owo-thumb-alpha: 1;
+}
+[data-owo-scroller]:not([data-owo-scrolling]) {
+  animation: owo-thumb-out 320ms var(--owo-ease) forwards;
+}
+:not(iframe)::-webkit-scrollbar-thumb {
+  background: color-mix(
+    in srgb,
+    var(--app-scrollbar-thumb) calc(var(--owo-thumb-alpha) * 100%),
+    transparent
+  );
+}
+:not(iframe)::-webkit-scrollbar-thumb:hover {
   background: var(--app-scrollbar-thumb-hover);
 }
 
