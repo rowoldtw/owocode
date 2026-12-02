@@ -7,6 +7,7 @@ import {
   draftSupportedRuntimeModes,
 } from "./chat/runtimeModeConfig";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
+import { OwoBotsRail } from "../owo/bots/BotsRail"; // owo:
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
@@ -3554,6 +3555,9 @@ export default function ChatView(props: ChatViewProps) {
         />
       )}
       {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
+      {embedded ? null : (
+        <OwoBotsRail environmentId={environmentId} projectId={activeProject?.id ?? null} /> // owo:
+      )}
       <div
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",

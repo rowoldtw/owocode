@@ -233,6 +233,7 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
   --owo-corner-bl: 0px;
   --owo-inset-r: 0px;
   --owo-inset-b: 0px;
+  --owo-inset-l: 0px;
   position: relative;
   isolation: isolate;
   overflow-y: hidden;
@@ -241,7 +242,7 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header])::before {
   content: "";
   position: absolute;
-  inset: var(--owo-bar-h) var(--owo-inset-r) auto 0;
+  inset: var(--owo-bar-h) var(--owo-inset-r) auto var(--owo-inset-l);
   bottom: anchor(--owo-terminal top, var(--owo-inset-b));
   z-index: -1;
   border-radius: var(--owo-corner) var(--owo-corner) var(--owo-corner-br) var(--owo-corner-bl);
@@ -1035,6 +1036,41 @@ html[data-owo-autohide-panels]
   opacity: 1;
   transition-delay: 0s;
 }
+/* The bots rail (owo/bots) tucks against the chat's left edge the same way. */
+html[data-owo-autohide-panels] [data-owo-bots-rail] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  background-color: transparent;
+  translate: calc(-100% + var(--owo-peek)) 0;
+  transition:
+    translate 220ms var(--owo-ease) 400ms,
+    background-color 220ms var(--owo-ease) 400ms,
+    box-shadow 220ms var(--owo-ease) 400ms;
+}
+html[data-owo-autohide-panels] [data-owo-bots-rail] > * {
+  opacity: 0;
+  transition: opacity 160ms var(--owo-ease) 400ms;
+}
+html[data-owo-autohide-panels] [data-owo-bots-rail]:is(:hover, :focus-within) {
+  translate: 0 0;
+  background-color: var(--owo-frame-solid);
+  box-shadow: var(--owo-card-shadow);
+  transition-delay: 0s;
+}
+html[data-owo-autohide-panels] [data-owo-bots-rail]:is(:hover, :focus-within) > * {
+  opacity: 1;
+  transition-delay: 0s;
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-owo-bots-rail]
+  + :has(> [data-chat-header]) {
+  --owo-inset-l: var(--owo-peek);
+  padding-left: var(--owo-peek);
+}
+
 /* Without the card (web), keep the chat's scrollbar clear of the tucked panel. */
 html:not([data-owo-vibrancy])[data-owo-autohide-panels]
   [data-slot="sidebar-inset"]:has(
