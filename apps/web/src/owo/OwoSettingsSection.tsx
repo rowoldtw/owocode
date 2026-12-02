@@ -70,6 +70,20 @@ export function OwoSettingsSection() {
           />
         }
       />
+      <SettingsRow
+        devicePreference
+        title={gt("Compact message box")}
+        description={gt(
+          "Keep the message box to one row, with the model picker shown as just its icon.",
+        )}
+        control={
+          <Switch
+            checked={settings.compactComposer}
+            onCheckedChange={(checked) => updateOwoSettings({ compactComposer: Boolean(checked) })}
+            aria-label={gt("Compact message box")}
+          />
+        }
+      />
     </SettingsSection>
   );
 }

@@ -7,6 +7,8 @@ export interface OwoSettings {
   readonly autoHideChatHeader: boolean;
   /** Tuck the terminal and side panel to their edge, over the chat, until hovered. */
   readonly autoHidePanels: boolean;
+  /** One-row composer, with the model picker as just its icon. */
+  readonly compactComposer: boolean;
   /** Curve the chat and panels into the sidebar, bars and each other, with soft depth. */
   readonly roundedFrame: boolean;
   /** Let the window's glass show through the sidebar and pages (macOS). */
@@ -17,6 +19,7 @@ const STORAGE_KEY = "owo:settings:v1";
 const DEFAULTS: OwoSettings = {
   autoHideChatHeader: false,
   autoHidePanels: false,
+  compactComposer: true,
   roundedFrame: true,
   windowTransparency: true,
 };
@@ -42,6 +45,7 @@ function setFlag(name: string, on: boolean) {
 function applyToDocument(settings: OwoSettings) {
   setFlag("owoAutohideHeader", settings.autoHideChatHeader);
   setFlag("owoAutohidePanels", settings.autoHidePanels);
+  setFlag("owoCompactComposer", settings.compactComposer);
   setFlag("owoFlat", !settings.roundedFrame);
   setFlag("owoOpaque", !settings.windowTransparency);
 }

@@ -7,7 +7,7 @@ import { observeResize } from "../lib/observeResize";
 
 const REATTACH_INTERVAL_MS = 500;
 /** Room between the last visible line of the conversation and the composer. */
-const CLEARANCE_PX = 8;
+const CLEARANCE_PX = 0;
 
 export function startOwoComposerUnderlay(): void {
   let card: HTMLElement | null = null;
