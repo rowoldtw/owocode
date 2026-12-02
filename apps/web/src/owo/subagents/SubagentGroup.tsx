@@ -1,27 +1,54 @@
 // owo: a thread's sub-agents as condensed thread cards, indented under its sidebar row. The row
-// and its sub-agents share one soft background, like a Dia tab group (owo.css).
+// and its sub-agents share one soft background, like a Dia tab group (owo.css). Finished ones
+// settle into the group's own Settled shelf, since sub-agents never reach upstream's.
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+  type AtomCommandResult,
+} from "@t3tools/client-runtime/state/runtime";
 import type { RuntimeSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  OrchestrationV2ThreadShell,
+  ScopedThreadRef,
+  ThreadId,
+} from "@t3tools/contracts";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
-import { useGT } from "gt-react";
-import { CheckIcon, CircleAlertIcon, CircleDotIcon, CircleSlashIcon } from "lucide-react";
-import { useEffect, type MouseEvent, type ReactNode } from "react";
+import { T, useGT } from "gt-react";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  CircleAlertIcon,
+  CircleDotIcon,
+  CircleSlashIcon,
+  Undo2Icon,
+} from "lucide-react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 import { AgentElapsed } from "../../components/chat/AgentElapsed";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../../components/ThreadHoverCard";
+import { SharedTooltipTrigger } from "../../components/ui/shared-tooltip";
 import { Spinner } from "../../components/ui/spinner";
+import { stackedThreadToast, toastManager } from "../../components/ui/toast";
+import { useThreadActions } from "../../hooks/useThreadActions";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
+import { m } from "../../i18n/messages";
 import { openSideThread } from "../../lib/sideChatPane";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { useServerConfigs } from "../../state/entities";
 import { threadFamilies } from "../../state/threads";
 import { buildThreadRouteParams } from "../../threadRoutes";
+import { SubagentGlide } from "./SubagentGlide";
 import { useSubagentsOf } from "./subagentIndex";
+import { canSettleSubagent, glideTargetKey, splitSettledSubagents } from "./subagentShelf";
 import { subagentState, type SubagentState } from "./subagentState";
+import "./subagents.css";
 
 type Shell = OrchestrationV2ThreadShell;
 
@@ -47,10 +74,14 @@ export function OwoSubagentGroup(props: {
 function SubagentCards(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
+  readonly parentActive: boolean;
   readonly subagents: ReadonlyArray<Shell>;
 }) {
   const gt = useGT();
   const navigate = useNavigate();
+  const { settleThread, unsettleThread } = useThreadActions();
+  const settlementSupported = useServerConfigs().has(props.environmentId);
+  const [shelfExpanded, setShelfExpanded] = useState(false);
   const parentRef = scopeThreadRef(props.environmentId, props.threadId);
   const routeTarget = useThreadRouteTarget();
   const routeThreadId =
@@ -64,18 +95,61 @@ function SubagentCards(props: {
     return surfaceId?.startsWith("thread:") ? surfaceId.slice("thread:".length) : null;
   });
   const openThreadId = routeThreadId === props.threadId ? panelThreadId : routeThreadId;
+  const openSubagentId =
+    props.subagents.find((subagent) => subagent.id === openThreadId)?.id ?? null;
+  const { active, settled, shown } = splitSettledSubagents(props.subagents, {
+    openThreadId: openSubagentId,
+    shelfExpanded,
+  });
+  const glideKey = glideTargetKey({ parentActive: props.parentActive, openSubagentId });
+
+  const navigateToThread = (threadRef: ScopedThreadRef) =>
+    void navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(threadRef),
+    });
 
   const openSubagent = (event: MouseEvent, threadId: ThreadId) => {
     openSideThread({
       threadRef: scopeThreadRef(props.environmentId, threadId),
       panelRef: parentRef,
       intent: event.metaKey || event.ctrlKey ? "alternate" : "primary",
-      navigate: (threadRef) =>
-        void navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(threadRef),
-        }),
+      navigate: navigateToThread,
     });
+  };
+
+  const reportFailure = (result: AtomCommandResult<unknown, unknown>, title: string): boolean => {
+    if (result._tag !== "Failure") return false;
+    if (!isAtomCommandInterrupted(result)) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title,
+          description:
+            thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt("An error occurred."),
+        }),
+      );
+    }
+    return true;
+  };
+
+  const settle = (event: MouseEvent, threadId: ThreadId) => {
+    event.stopPropagation();
+    const wasRoute = threadId === routeThreadId;
+    void (async () => {
+      const result = await settleThread(scopeThreadRef(props.environmentId, threadId));
+      if (reportFailure(result, gt("Failed to settle thread"))) return;
+      // Like a settled thread leaving the list: a settled sub-agent's page gives way to its parent.
+      if (wasRoute) navigateToThread(parentRef);
+    })();
+  };
+
+  const unsettle = (event: MouseEvent, threadId: ThreadId) => {
+    event.stopPropagation();
+    void (async () => {
+      const result = await unsettleThread(scopeThreadRef(props.environmentId, threadId));
+      reportFailure(result, gt("Failed to un-settle thread"));
+    })();
   };
 
   const stateLabel: Record<SubagentState, string> = {
@@ -86,6 +160,70 @@ function SubagentCards(props: {
     done: gt("Done"),
   };
 
+  const renderRow = (subagent: Shell, isSettled: boolean) => {
+    const state = subagentState(subagent);
+    const title = formatSubagentDisplayTitle(subagent.title) || gt("Sub-agent");
+    const status = (
+      <>
+        <SubagentStateIcon state={state} />
+        <span>{stateLabel[state]}</span>
+        <SubagentElapsed subagent={subagent} state={state} />
+      </>
+    );
+    const action = !settlementSupported ? null : isSettled ? (
+      <SharedTooltipTrigger
+        side="right"
+        render={
+          <button
+            type="button"
+            data-owo-subagent-action=""
+            aria-label={gt("Un-settle thread")}
+            onClick={(event) => unsettle(event, subagent.id)}
+          />
+        }
+        label={<T>Un-settle thread</T>}
+      >
+        <Undo2Icon aria-hidden className="size-3.5" />
+      </SharedTooltipTrigger>
+    ) : canSettleSubagent(state) ? (
+      <SharedTooltipTrigger
+        side="right"
+        render={
+          <button
+            type="button"
+            data-owo-subagent-action=""
+            aria-label={gt("Settle thread")}
+            onClick={(event) => settle(event, subagent.id)}
+          />
+        }
+        label={<T>Settle thread</T>}
+      >
+        <CheckIcon aria-hidden className="size-3" />
+      </SharedTooltipTrigger>
+    ) : null;
+    return (
+      <li key={subagent.id} data-owo-subagent-item="">
+        <ThreadHoverCardTrigger
+          card={<SubagentPeek subagent={subagent} title={title} status={status} />}
+          render={
+            <button
+              type="button"
+              data-owo-subagent=""
+              data-owo-subagent-id={subagent.id}
+              data-state={state}
+              aria-current={subagent.id === openThreadId ? "page" : undefined}
+              onClick={(event) => openSubagent(event, subagent.id)}
+            />
+          }
+        >
+          <span data-owo-subagent-title="">{title}</span>
+          <span data-owo-subagent-meta="">{status}</span>
+        </ThreadHoverCardTrigger>
+        {action}
+      </li>
+    );
+  };
+
   return (
     <ul
       data-owo-subagent-group=""
@@ -93,36 +231,22 @@ function SubagentCards(props: {
       // Keep presses here from starting a drag of the parent row.
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {props.subagents.map((subagent) => {
-        const state = subagentState(subagent);
-        const title = formatSubagentDisplayTitle(subagent.title) || gt("Sub-agent");
-        const status = (
-          <>
-            <SubagentStateIcon state={state} />
-            <span>{stateLabel[state]}</span>
-            <SubagentElapsed subagent={subagent} state={state} />
-          </>
-        );
-        return (
-          <li key={subagent.id}>
-            <ThreadHoverCardTrigger
-              card={<SubagentPeek subagent={subagent} title={title} status={status} />}
-              render={
-                <button
-                  type="button"
-                  data-owo-subagent=""
-                  data-state={state}
-                  aria-current={subagent.id === openThreadId ? "page" : undefined}
-                  onClick={(event) => openSubagent(event, subagent.id)}
-                />
-              }
-            >
-              <span data-owo-subagent-title="">{title}</span>
-              <span data-owo-subagent-meta="">{status}</span>
-            </ThreadHoverCardTrigger>
-          </li>
-        );
-      })}
+      {active.map((subagent) => renderRow(subagent, false))}
+      {settled.length > 0 ? (
+        <li>
+          <button
+            type="button"
+            data-owo-subagent-shelf=""
+            aria-expanded={shelfExpanded}
+            onClick={() => setShelfExpanded((expanded) => !expanded)}
+          >
+            <ChevronRightIcon aria-hidden className="size-3" />
+            <span>{gt("Settled ({count})", { count: settled.length })}</span>
+          </button>
+        </li>
+      ) : null}
+      {shown.map((subagent) => renderRow(subagent, true))}
+      {glideKey === null ? null : <SubagentGlide targetKey={glideKey} />}
     </ul>
   );
 }
