@@ -27,12 +27,21 @@ export function installOwoHaptics(
   let unavailable = false;
 
   const start = () => {
-    const helperPath = helperCandidates.find((candidate) => NodeFS.existsSync(candidate));
+    // Electron's fs sees files inside app.asar, but nothing can be spawned from there (ENOTDIR).
+    const helperPath = helperCandidates.find(
+      (candidate) => !candidate.includes(`.asar${NodePath.sep}`) && NodeFS.existsSync(candidate),
+    );
     if (helperPath === undefined) {
       unavailable = true;
       return null;
     }
-    const child = NodeChildProcess.spawn(helperPath, [], { stdio: ["pipe", "ignore", "ignore"] });
+    let child: NodeChildProcess.ChildProcess;
+    try {
+      child = NodeChildProcess.spawn(helperPath, [], { stdio: ["pipe", "ignore", "ignore"] });
+    } catch {
+      unavailable = true;
+      return null;
+    }
     // A helper that dies (or never starts) turns the next tick's write into EPIPE; unhandled,
     // that pops Electron's main-process error dialog.
     child.stdin?.on("error", () => {
