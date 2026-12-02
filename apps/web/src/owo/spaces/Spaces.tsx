@@ -1,8 +1,8 @@
 // @effect-diagnostics globalTimers:off -- Gesture timing (end-of-swipe and enter animations) runs on plain DOM timers, outside any Effect fiber.
 // owo: Arc-style spaces: each project is a space, and a two-finger sideways swipe over the
-// thread list moves to the next or previous one. The list shifts a few px and the project icon
-// beside search slides towards the next space; crossing the switch point ticks and both settle in
-// from that side. Nothing moves at the first or last space. A space is upstream's project scope.
+// thread list moves to the next or previous one. Nothing moves until it switches: the list blurs
+// and the project icon beside search slides as the swipe nears the switch point, then both settle
+// in from that side with a tick. The first or last space stays put. A space is a project scope.
 import { useGT } from "gt-react";
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
@@ -43,7 +43,7 @@ export function OwoSpaces(props: {
   /** The sidebar's project scope: none is "All", one is that project's space. */
   readonly scopeKeys: ReadonlyArray<string>;
   readonly onScopeKeysChange: (keys: readonly string[]) => void;
-  /** The sidebar's thread list: swipes over it switch spaces, and it shifts with them. */
+  /** The sidebar's thread list: swipes over it switch spaces, and it blurs with them. */
   readonly listRef: RefObject<HTMLElement | null>;
 }) {
   const gt = useGT();
@@ -82,8 +82,8 @@ export function OwoSpaces(props: {
     const gesture = createSpaceGesture({ endAfterMs });
     let endTimer = 0;
 
-    const show = (lean: number, progress: number, toward: SwipeDirection | null) => {
-      listRef.current?.style.setProperty("--owo-space-lean", `${lean}px`);
+    const show = (progress: number, toward: SwipeDirection | null) => {
+      listRef.current?.style.setProperty("--owo-space-progress", String(progress));
       const icon = spaceIcon();
       icon?.style.setProperty("--owo-space-progress", String(progress));
       icon?.style.setProperty("--owo-space-dir", toward === "previous" ? "1" : "-1");
@@ -95,7 +95,7 @@ export function OwoSpaces(props: {
       if (!wasActive) return;
       flag(listRef.current, "owoSpaceSettling", "");
       flag(spaceIcon(), "owoSpaceSettling", "");
-      show(0, 0, null);
+      show(0, null);
     };
 
     const onWheel = (event: WheelEvent) => {
@@ -116,11 +116,11 @@ export function OwoSpaces(props: {
       delete listRef.current?.dataset.owoSpaceSettling;
       delete spaceIcon()?.dataset.owoSpaceSettling;
       if (frame.commit !== null) {
-        show(0, 0, null);
+        show(0, null);
         commit(frame.commit);
         return;
       }
-      show(frame.lean, frame.progress, frame.toward);
+      show(frame.progress, frame.toward);
     };
     document.addEventListener("wheel", onWheel, { passive: true });
     const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => gesture.begin());

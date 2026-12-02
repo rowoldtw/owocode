@@ -1,14 +1,12 @@
 // owo: the spaces swipe tracker, DOM-free for tests. The desktop brackets each trackpad scroll
 // (momentum included) with begin/end, so a swipe is one bracket: at most one switch, then all is
 // ignored until it closes, except the fingers turning back. Without brackets (web) a quiet gap
-// ends it. The list only shifts a few px towards the next space, and not at all at the ends.
+// ends it. Nothing moves before the switch: the caller only shows progress (0 at either end).
 
 export type SwipeDirection = "next" | "previous";
 
 /** Sideways wheel travel (px) that switches a space. */
 export const SWITCH_DISTANCE = 90;
-/** How far the list shifts towards the next space on the way to a switch. */
-export const MAX_LEAN_PX = 8;
 /** Movement before the swipe picks an axis; first events are often diagonal. */
 const AXIS_LOCK_DISTANCE = 8;
 /** Sideways travel must beat vertical by this much to count as a swipe. */
@@ -21,8 +19,6 @@ export const BRACKETED_GESTURE_END_MS = 1500;
 const REVERSE_DISTANCE = 6;
 
 export interface SwipeFrame {
-  /** px to shift the list: negative is left. */
-  readonly lean: number;
   /** 0–1, how close the swipe is to switching (0 when there's nothing to switch to). */
   readonly progress: number;
   /** The space being swiped towards, when there is one. */
@@ -46,7 +42,6 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
   let lastAt = Number.NEGATIVE_INFINITY;
 
   const frame = (partial: Partial<SwipeFrame>): SwipeFrame => ({
-    lean: 0,
     progress: 0,
     toward: null,
     commit: null,
@@ -58,7 +53,6 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
     hasSpace: (direction: SwipeDirection) => boolean,
   ): SwipeFrame => {
     const direction: SwipeDirection = tracking.travel > 0 ? "next" : "previous";
-    const sign = direction === "previous" ? 1 : -1;
     // Nothing that way: the list stays put, and turning back starts from rest.
     if (!hasSpace(direction)) {
       tracking.travel = 0;
@@ -69,7 +63,7 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
       state = { kind: "spent", direction, reverse: 0 };
       return frame({ progress: 1, toward: direction, commit: direction });
     }
-    return frame({ lean: sign * progress * MAX_LEAN_PX, progress, toward: direction });
+    return frame({ progress, toward: direction });
   };
 
   return {

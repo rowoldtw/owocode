@@ -4,7 +4,6 @@ import {
   BRACKETED_GESTURE_END_MS,
   createSpaceGesture,
   GESTURE_END_MS,
-  MAX_LEAN_PX,
   SWITCH_DISTANCE,
   type SwipeFrame,
 } from "./spaceGesture";
@@ -36,11 +35,10 @@ const commits = (frames: (SwipeFrame | null)[]) =>
   frames.flatMap((frame) => (frame?.commit ? [frame.commit] : []));
 
 describe("createSpaceGesture", () => {
-  it("leans towards the next space and switches once the swipe goes far enough", () => {
+  it("shows progress towards the next space and switches once the swipe goes far enough", () => {
     const gesture = createSpaceGesture();
     const { frames } = swipe(gesture, [30, 30, 30, 30], 0);
-    expect(frames[0]?.lean).toBeLessThan(0);
-    expect(Math.abs(frames[0]?.lean ?? 0)).toBeLessThanOrEqual(MAX_LEAN_PX);
+    expect(frames[0]?.progress).toBeGreaterThan(0);
     expect(frames[0]?.toward).toBe("next");
     expect(commits(frames)).toEqual(["next"]);
   });
@@ -102,12 +100,12 @@ describe("createSpaceGesture", () => {
 });
 
 describe("createSpaceGesture at the first and last space", () => {
-  it("doesn't move the list or switch", () => {
+  it("shows no progress and doesn't switch", () => {
     const gesture = createSpaceGesture();
     const { frames } = swipe(gesture, Array<number>(20).fill(40), 0, onlyPrevious);
     expect(commits(frames)).toEqual([]);
     expect(
-      frames.every((frame) => frame === null || (frame.lean === 0 && frame.toward === null)),
+      frames.every((frame) => frame === null || (frame.progress === 0 && frame.toward === null)),
     ).toBe(true);
   });
 

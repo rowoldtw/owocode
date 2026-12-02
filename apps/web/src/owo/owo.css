@@ -31,6 +31,9 @@
   /* the chat card's lift off the frame */
   --owo-card-lift: 0 0 1px rgb(0 0 0 / 0.14), 0 2px 14px rgb(0 0 0 / 0.08);
   --owo-radius: 18px;
+  /* where the page meets the sidebar: against the glass and its shadow a curve reads larger than
+     the same radius between page and frame, so it's a little tighter to look the same */
+  --owo-page-radius: 14px;
   --owo-scrollbar-width: 12px;
   --owo-toggle-inset: 0.75rem;
   --owo-row-radius: 0.625rem;
@@ -149,8 +152,8 @@ html[data-owo-vibrancy] [data-sidebar-row][aria-current="page"] {
 /* Flush with the window, rounded only where it meets the sidebar, above the anchored sidebar. */
 html[data-owo-vibrancy] [data-slot="sidebar-inset"] {
   z-index: 20;
-  border-start-start-radius: var(--owo-radius);
-  border-end-start-radius: var(--owo-radius);
+  border-start-start-radius: var(--owo-page-radius);
+  border-end-start-radius: var(--owo-page-radius);
   overflow: hidden;
   isolation: isolate;
   box-shadow: var(--owo-card-shadow);
@@ -563,12 +566,13 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   color: var(--muted-foreground);
 }
 
-/* Spaces (owo/spaces): swiping sideways over the thread list moves between projects. The list
-   stays in place, shifting slightly towards the next space, while the project icon beside search
-   slides and fades that way as the swipe nears the switch point; then both settle in from that
-   side. No horizontal scrolling or bounce on the list, so nothing else moves with the swipe. */
+/* Spaces (owo/spaces): swiping sideways over the thread list moves between projects. Nothing moves
+   until the switch: the list blurs (up to a cap) and the project icon beside search slides and
+   fades as the swipe nears the switch point; then both settle in from that side. No horizontal
+   scrolling or bounce on the list, so nothing else moves with the swipe. */
 [data-slot="sidebar"] [data-sidebar="content"] {
-  translate: var(--owo-space-lean, 0px) 0;
+  filter: blur(calc(var(--owo-space-progress, 0) * 5px));
+  opacity: calc(1 - var(--owo-space-progress, 0) * 0.35);
 }
 [data-slot="sidebar"] [data-slot="scroll-area-viewport"]:has([data-sidebar="content"]) {
   overflow-x: hidden !important;
@@ -579,23 +583,26 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   scale: calc(1 - var(--owo-space-progress, 0) * 0.2);
   opacity: calc(1 - var(--owo-space-progress, 0) * 0.6);
 }
-:is([data-slot="sidebar"] [data-sidebar="content"], [data-owo-space-icon])[data-owo-space-settling],
+[data-slot="sidebar"] [data-sidebar="content"][data-owo-space-settling],
 [data-owo-space-icon][data-owo-space-settling] > * {
   transition:
+    filter 200ms var(--owo-ease),
     translate 200ms var(--owo-ease),
     scale 200ms var(--owo-ease),
     opacity 200ms var(--owo-ease);
 }
 @keyframes owo-space-in-next {
   from {
-    translate: 0.5rem 0;
-    opacity: 0.6;
+    translate: 0.75rem 0;
+    filter: blur(5px);
+    opacity: 0.65;
   }
 }
 @keyframes owo-space-in-previous {
   from {
-    translate: -0.5rem 0;
-    opacity: 0.6;
+    translate: -0.75rem 0;
+    filter: blur(5px);
+    opacity: 0.65;
   }
 }
 @keyframes owo-space-icon-in-next {
@@ -613,10 +620,10 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   }
 }
 [data-sidebar="content"][data-owo-space-enter="next"] {
-  animation: owo-space-in-next 200ms var(--owo-ease);
+  animation: owo-space-in-next 240ms var(--owo-ease);
 }
 [data-sidebar="content"][data-owo-space-enter="previous"] {
-  animation: owo-space-in-previous 200ms var(--owo-ease);
+  animation: owo-space-in-previous 240ms var(--owo-ease);
 }
 [data-owo-space-icon][data-owo-space-enter="next"] > * {
   animation: owo-space-icon-in-next 220ms var(--owo-ease);
@@ -631,6 +638,81 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   }
 }
 
+/* The composer floats a little over the messages. */
+html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.05),
+    0 8px 24px -10px rgb(0 0 0 / 0.18);
+}
+:root.dark[data-owo-vibrancy] [data-slot="composer-shell"]::before {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 10px 28px -10px rgb(0 0 0 / 0.55);
+}
+
+/* The model picker grows out of its button and shrinks back into it: the menu starts clipped to
+   the button's size and spot (Base UI gives the anchor's size), the button hides while it's open,
+   and the menu's contents fade in once it has room. */
+[data-owo-morph] {
+  --owo-morph-gap: 4px;
+  transition-property: width, height, clip-path, translate, opacity;
+  transition-duration: 240ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  /* open: room for the menu's shadow (an inset clip-path is what can animate to the button) */
+  clip-path: inset(-3rem);
+}
+/* Where the button sits on the menu's edge: by the side it opens on and the edge it aligns to. */
+[data-owo-morph] {
+  --owo-morph-l: 0px;
+  --owo-morph-r: calc(100% - var(--anchor-width));
+  --owo-morph-t: calc(100% - var(--anchor-height));
+  --owo-morph-b: 0px;
+  --owo-morph-y: calc(var(--anchor-height) + var(--owo-morph-gap));
+}
+[data-owo-morph][data-align="end"] {
+  --owo-morph-l: calc(100% - var(--anchor-width));
+  --owo-morph-r: 0px;
+}
+[data-owo-morph][data-align="center"] {
+  --owo-morph-l: calc((100% - var(--anchor-width)) / 2);
+  --owo-morph-r: calc((100% - var(--anchor-width)) / 2);
+}
+[data-owo-morph][data-side="bottom"] {
+  --owo-morph-t: 0px;
+  --owo-morph-b: calc(100% - var(--anchor-height));
+  --owo-morph-y: calc(-1 * (var(--anchor-height) + var(--owo-morph-gap)));
+}
+[data-owo-morph]:is([data-starting-style], [data-ending-style]) {
+  scale: 1;
+  opacity: 1;
+  translate: 0 var(--owo-morph-y);
+  clip-path: inset(
+    var(--owo-morph-t) var(--owo-morph-r) var(--owo-morph-b) var(--owo-morph-l) round
+      var(--control-radius, 0.5rem)
+  );
+}
+[data-owo-morph] > * {
+  transition: opacity 160ms var(--owo-ease) 60ms;
+}
+[data-owo-morph]:is([data-starting-style], [data-ending-style]) > * {
+  opacity: 0;
+  transition-delay: 0s;
+}
+[data-chat-provider-model-picker] {
+  transition: opacity 120ms var(--owo-ease) 120ms;
+}
+[data-chat-provider-model-picker][data-popup-open] {
+  opacity: 0;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-owo-morph],
+  [data-owo-morph] > *,
+  [data-chat-provider-model-picker] {
+    transition-duration: 0s;
+  }
+}
+
 /* The new-thread composer's context row ("Full access") sits on a 40% frosted strip, invisible
    over stock's solid page but a separate band over a translucent one. Keep its blur, drop the
    tint, so it reads as part of the page again. */
@@ -642,7 +724,8 @@ html[data-owo-vibrancy] [data-slot="composer-context-strip"] {
    apps/desktop/src/owo/vibrancy.ts), and the brand and back/forward spread evenly across the room
    right of them, where the sidebar toggle used to be. */
 html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region {
-  padding-top: 6px;
+  /* level with the buttons' middle, allowing for text sitting high in its line */
+  padding-top: 9px;
 }
 html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region > .flex-1 > div:first-child {
   flex: 1;
