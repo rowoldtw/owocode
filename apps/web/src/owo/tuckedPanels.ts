@@ -18,6 +18,8 @@ const TUCKED = [SIDE_PANEL, TERMINAL, RAIL].join(", ");
 const LEAVE_GRACE_MS = 300;
 /** How long the pointer rests on a closed panel's strip before it opens (hover mode). */
 const DWELL_MS = 150;
+/** How many frames a click or key watches for the panel it opened. */
+const REVEAL_FRAMES = 30;
 
 type Side = "right" | "bottom" | "left";
 const ELEMENT: Record<Side, string> = { right: SIDE_PANEL, bottom: TERMINAL, left: RAIL };
@@ -210,17 +212,25 @@ export function startOwoTuckedPanels(): void {
   const revealOpened = () => {
     if (!adaptive()) return;
     const before = openSides();
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        for (const side of openSides()) {
-          if (before.includes(side)) continue;
-          document.querySelector<HTMLElement>(ELEMENT[side])?.setAttribute("data-owo-expanded", "");
-        }
-      }),
-    );
+    // A panel can take a few frames to mount (lazy surfaces); watch briefly for it.
+    let frames = 0;
+    const check = () => {
+      const opened = openSides().filter((side) => !before.includes(side));
+      for (const side of opened)
+        document.querySelector<HTMLElement>(ELEMENT[side])?.setAttribute("data-owo-expanded", "");
+      if (opened.length === 0 && ++frames < REVEAL_FRAMES) requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
   };
   document.addEventListener("click", revealOpened, { capture: true, passive: true });
-  document.addEventListener("keydown", revealOpened, { capture: true, passive: true });
+  // (shortcuts, and Enter in the command palette; not every keystroke of typing)
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.key === "Enter") revealOpened();
+    },
+    { capture: true, passive: true },
+  );
 
   // The top bar ticks as it slides out, once per reveal: not when the pointer moves between it and
   // the window controls, nor when it comes back before the bar has tucked away.
