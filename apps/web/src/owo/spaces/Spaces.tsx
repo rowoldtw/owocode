@@ -369,7 +369,11 @@ export function OwoSpaces(props: {
         streamTouched = false;
         fingersDown();
       }
-      if (inCoast) return;
+      // The coast of a swipe that switched is still that swipe: it doesn't scroll the new list.
+      if (inCoast) {
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
       if (settling) return;
       const frame = gesture.wheel(
         event.deltaX,
