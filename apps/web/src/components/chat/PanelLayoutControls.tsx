@@ -114,6 +114,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             pressed={terminalOpen}
             onPressedChange={onToggleTerminal}
             aria-label={gt("Toggle terminal drawer")}
+            data-terminal-toggle // owo: Adaptive's closed-terminal strip opens it
             variant="ghost"
             size="sm"
             disabled={!terminalAvailable}

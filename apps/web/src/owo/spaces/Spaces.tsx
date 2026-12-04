@@ -54,6 +54,7 @@ function snapshotList(list: HTMLElement) {
   if (!viewport || !host) return null;
   const viewportRect = viewport.getBoundingClientRect();
   const listRect = list.getBoundingClientRect();
+  const width = viewport.clientWidth;
   const frame = document.createElement("div");
   frame.dataset.owoSpaceGhost = "";
   frame.setAttribute("aria-hidden", "true");
@@ -62,10 +63,11 @@ function snapshotList(list: HTMLElement) {
     position: "absolute",
     top: `${viewport.offsetTop}px`,
     left: `${viewport.offsetLeft}px`,
-    width: `${viewport.clientWidth}px`,
+    width: `${width}px`,
     height: `${viewport.clientHeight}px`,
     overflow: "hidden",
     pointerEvents: "none",
+    contain: "strict",
     maskImage: getComputedStyle(viewport).maskImage,
   });
   const copy = list.cloneNode(true) as HTMLElement;
@@ -76,15 +78,20 @@ function snapshotList(list: HTMLElement) {
     top: `${listRect.top - viewportRect.top}px`,
     left: "0px",
     width: `${list.offsetWidth}px`,
+    willChange: "translate",
   });
   frame.append(copy);
   host.append(frame);
-  return { frame, copy };
+  return { frame, copy, width };
 }
 type Snapshot = NonNullable<ReturnType<typeof snapshotList>>;
 
 const sideOf = (direction: SwipeDirection) => (direction === "next" ? -1 : 1);
 const scopeOf = (space: Space) => (space.key === ALL_SPACE ? [] : [space.key]);
+/** Moves the list sideways. Set on the element itself: an inherited variable would restyle every row. */
+const slide = (list: HTMLElement | null, px: number) => {
+  if (list !== null) list.style.translate = px === 0 ? "" : `${px}px 0`;
+};
 
 export function OwoSpaces(props: {
   /** The sidebar's project scope menu items, in order. */
@@ -167,6 +174,10 @@ export function OwoSpaces(props: {
       // they're off to the side (owo.css).
       list.dataset.owoSpaceEnter = toward;
       switchTo(scopeOf(target));
+      // The switch can unmount the row the pointer rests on, and the rest of the swipe's wheel
+      // events stay aimed at it (Chromium latches a scroll's target), so they'd never reach the
+      // sidebar. Listen on it directly once it's gone.
+      followLatched();
     };
     const turnPeek = (toward: SwipeDirection) => {
       if (peek === null || peek.toward === toward) return;
@@ -177,9 +188,9 @@ export function OwoSpaces(props: {
     };
     const place = () => {
       if (peek === null) return;
-      const page = sideOf(peek.toward) * peek.snapshot.frame.offsetWidth;
+      const page = sideOf(peek.toward) * peek.snapshot.width;
       peek.snapshot.copy.style.translate = `${shift}px 0`;
-      listRef.current?.style.setProperty("--owo-space-shift", String(shift - page));
+      slide(listRef.current, shift - page);
     };
     /** Slides the snapshot to `to` and the live list beside it, then clears the peek. */
     const finishPeek = (to: "away" | "back", done: () => void) => {
@@ -188,10 +199,10 @@ export function OwoSpaces(props: {
       if (ended === null) return;
       settling = true;
       const list = listRef.current;
-      const page = sideOf(ended.toward) * ended.snapshot.frame.offsetWidth;
+      const page = sideOf(ended.toward) * ended.snapshot.width;
       const timing = { duration: to === "away" ? SLIDE_MS : SETTLE_MS, easing: SLIDE_EASE };
       const snapshotTo = to === "away" ? page : 0;
-      list?.style.setProperty("--owo-space-shift", String(snapshotTo - page));
+      slide(list, snapshotTo - page);
       list?.animate(
         [{ translate: `${shift - page}px 0` }, { translate: `${snapshotTo - page}px 0` }],
         timing,
@@ -203,7 +214,7 @@ export function OwoSpaces(props: {
           done();
           ended.snapshot.frame.remove();
           const live = listRef.current;
-          live?.style.setProperty("--owo-space-shift", "0");
+          slide(live, 0);
           if (live !== null) delete live.dataset.owoSpaceEnter;
         });
       if (to === "back") return;
@@ -217,7 +228,7 @@ export function OwoSpaces(props: {
         else turnPeek(toward);
       }
       if (peek !== null) place();
-      else listRef.current?.style.setProperty("--owo-space-shift", String(shift));
+      else slide(listRef.current, shift);
     };
     // Hides tooltips and hover cards from the first frame of a swipe until its animation is done.
     const holdTooltips = (forMs: number | null) => {
@@ -228,6 +239,7 @@ export function OwoSpaces(props: {
     };
     const endGesture = (coasting = false) => {
       window.clearTimeout(endTimer);
+      unfollowLatched();
       const wasActive = gesture.isActive();
       const direction = coasting ? gesture.release() : gesture.end();
       if (!wasActive) return;
@@ -255,7 +267,7 @@ export function OwoSpaces(props: {
       if (peek === null) {
         // Reduced motion: no slide, just the switch.
         if (target !== null) switchTo(scopeOf(target));
-        listRef.current?.style.setProperty("--owo-space-shift", "0");
+        slide(listRef.current, 0);
       } else {
         finishPeek("away", () => {});
       }
@@ -264,10 +276,30 @@ export function OwoSpaces(props: {
 
     const inArea = (target: EventTarget | null) =>
       target instanceof Node && viewport()?.parentElement?.contains(target) === true;
+    let latched: EventTarget | null = null;
+    let followed: EventTarget | null = null;
+    const onLatchedWheel = (event: Event) => {
+      if (!(event.target instanceof Node) || event.target.isConnected) return;
+      handleWheel(event as WheelEvent);
+    };
+    function followLatched() {
+      unfollowLatched();
+      if (latched === null) return;
+      followed = latched;
+      followed.addEventListener("wheel", onLatchedWheel, { passive: false });
+    }
+    function unfollowLatched() {
+      followed?.removeEventListener("wheel", onLatchedWheel);
+      followed = null;
+    }
     const onWheel = (event: WheelEvent) => {
       // Mid-swipe the pointer can be over the space the list moved out of, so the whole scroll
       // area counts, not just the list.
       if (!inArea(event.target)) return;
+      latched = event.target;
+      handleWheel(event);
+    };
+    const handleWheel = (event: WheelEvent) => {
       const gap = event.timeStamp - lastWheelAt;
       lastWheelAt = event.timeStamp;
       if (inCoast && gap < COAST_GAP_MS) return;
@@ -299,7 +331,11 @@ export function OwoSpaces(props: {
     const surface =
       listRef.current?.closest<HTMLElement>('[data-slot="sidebar-inner"]') ?? document;
     surface.addEventListener("wheel", onWheel as EventListener, { passive: false });
-    const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => gesture.begin());
+    const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => {
+      // Fingers back down: whatever follows is a new swipe, not the last one's coast.
+      inCoast = false;
+      gesture.begin();
+    });
     const unsubscribeEnd = bridge?.onTrackpadScrollEnd(() => endGesture());
     return () => {
       surface.removeEventListener("wheel", onWheel as EventListener);
@@ -307,6 +343,7 @@ export function OwoSpaces(props: {
       unsubscribeEnd?.();
       window.clearTimeout(endTimer);
       window.clearTimeout(swipingTimer);
+      unfollowLatched();
       peek?.snapshot.frame.remove();
       delete root.dataset.owoSpaceSwiping;
     };

@@ -489,10 +489,42 @@ li[data-thread-item]:has(> [data-owo-subagent-group]) [data-sidebar-row] > div.z
   padding-block: 0.375rem;
 }
 [data-owo-subagent-group] {
+  --owo-branch-x: -0.4375rem;
+  --owo-branch-gap: 0.125rem;
+  --owo-branch-line: color-mix(in srgb, var(--sidebar-foreground) 20%, transparent);
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
-  margin: 0.125rem 0 0 0.75rem;
+  gap: var(--owo-branch-gap);
+  margin: var(--owo-branch-gap) 0 0 0.75rem;
+}
+/* A line runs down from the parent thread and curves into each sub-agent. */
+[data-owo-subagent-group] > li:not([data-owo-subagent-glide]) {
+  position: relative;
+}
+[data-owo-subagent-group] > li:not([data-owo-subagent-glide])::before,
+[data-owo-subagent-group]
+  > li:not([data-owo-subagent-glide]):has(~ li:not([data-owo-subagent-glide]))::after {
+  content: "";
+  position: absolute;
+  left: var(--owo-branch-x);
+  border-left: 1.5px solid var(--owo-branch-line);
+  pointer-events: none;
+}
+[data-owo-subagent-group] > li:not([data-owo-subagent-glide])::before {
+  top: calc(-1 * var(--owo-branch-gap));
+  height: calc(50% + var(--owo-branch-gap));
+  width: calc(-1 * var(--owo-branch-x) - 0.125rem);
+  border-bottom: 1.5px solid var(--owo-branch-line);
+  border-bottom-left-radius: 0.4375rem;
+}
+[data-owo-subagent-group] > li:not([data-owo-subagent-glide]):first-child::before {
+  top: -0.375rem;
+  height: calc(50% + 0.375rem);
+}
+[data-owo-subagent-group]
+  > li:not([data-owo-subagent-glide]):has(~ li:not([data-owo-subagent-glide]))::after {
+  top: calc(50% - 0.4375rem);
+  bottom: calc(-1 * var(--owo-branch-gap));
 }
 
 /* Shelves (Working, Snoozed, Settled) and their threads share one soft background, like a
@@ -634,8 +666,8 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
    list follows the fingers sideways with the next project's list right beside it (Spaces.tsx).
    Letting go short of the switch point slides it back.
    Thread tooltips and hover cards stay hidden for the whole swipe. */
-[data-slot="sidebar"] [data-sidebar="content"] {
-  translate: calc(var(--owo-space-shift, 0) * 1px) 0;
+[data-sidebar="content"][data-owo-space-enter] {
+  will-change: translate;
 }
 [data-slot="sidebar"] [data-slot="scroll-area-viewport"]:has([data-sidebar="content"]) {
   overflow-x: hidden !important;
@@ -1076,6 +1108,92 @@ html[data-owo-autohide-panels]
   opacity: 0;
   transition-delay: 0s;
 }
+/* Closed, the terminal and side panel aren't on the page at all, so the card keeps their strip of
+   frame itself (with a handle); resting on it, or clicking it with open on click, opens them
+   (owo/tuckedPanels.ts). */
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
+  :has(> [data-chat-header]):not(:has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])) {
+  --owo-inset-b: var(--owo-peek);
+  --owo-corner-br: var(--owo-radius);
+  --owo-corner-bl: var(--owo-radius);
+  padding-bottom: var(--owo-peek);
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has([data-right-panel-toggle]:not(:disabled)):not(
+    :has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
+  )
+  :has(> [data-chat-header]) {
+  --owo-inset-r: var(--owo-peek);
+  --owo-corner-br: var(--owo-radius);
+  padding-right: var(--owo-peek);
+}
+html[data-owo-vibrancy][data-owo-autohide-panels] [data-chat-header] + *::before,
+html[data-owo-vibrancy][data-owo-autohide-panels] [data-chat-header] + *::after {
+  position: absolute;
+  z-index: 31;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--foreground) 24%, transparent);
+  pointer-events: none;
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
+  :has(> [data-chat-header]):not(:has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"]))
+  > [data-chat-header]
+  + *::after {
+  content: "";
+  top: calc(100% + (var(--owo-peek) - 4px) / 2);
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 4px;
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has([data-right-panel-toggle]:not(:disabled)):not(
+    :has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
+  )
+  :has(> [data-chat-header])
+  > [data-chat-header]
+  + *::before {
+  content: "";
+  top: calc(50% - 18px);
+  left: calc(100% + (var(--owo-peek) - 4px) / 2);
+  width: 4px;
+  height: 36px;
+}
+/* The window's panel toggles (top right) float over the chat and the panel's tabs; in Adaptive
+   they come and go with the tucked bar, and keep it out while the pointer is on them. */
+html[data-owo-vibrancy][data-owo-autohide-header]
+  [data-slot="sidebar-inset"]
+  [data-workspace-titlebar-controls]:not([data-chat-header] *) {
+  transition:
+    opacity 160ms var(--owo-ease) 400ms,
+    visibility 0s linear 560ms;
+}
+html[data-owo-vibrancy][data-owo-autohide-header]
+  [data-slot="sidebar-inset"]:not(
+    :has(
+      [data-chat-header]:is(:hover, :focus-within),
+      [data-workspace-titlebar-controls]:is(:hover, :focus-within)
+    )
+  )
+  [data-workspace-titlebar-controls]:not([data-chat-header] *) {
+  opacity: 0;
+  visibility: hidden;
+}
+html[data-owo-vibrancy][data-owo-autohide-header]
+  [data-slot="sidebar-inset"]:has([data-workspace-titlebar-controls]:is(:hover, :focus-within))
+  [data-chat-header] {
+  translate: 0 0;
+  opacity: 1;
+  transition-delay: 0s;
+}
+html[data-owo-vibrancy][data-owo-autohide-header]
+  [data-slot="sidebar-inset"]:has([data-workspace-titlebar-controls]:is(:hover, :focus-within))
+  :has(> [data-chat-header]) {
+  --owo-bar-h: var(--workspace-topbar-height);
+  transition-delay: 0s;
+}
+
 /* The bots rail (owo/bots) tucks against the chat's left edge the same way. */
 html[data-owo-autohide-panels] [data-owo-bots-rail] {
   position: absolute;
