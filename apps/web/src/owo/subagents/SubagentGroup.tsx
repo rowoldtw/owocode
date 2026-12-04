@@ -1,6 +1,7 @@
 // owo: a thread's sub-agents as condensed thread cards, indented under its sidebar row. The row
 // and its sub-agents share one soft background, like a Dia tab group (owo.css).
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { resolveSideThreadOpenTarget } from "@t3tools/client-runtime/side-thread";
 import type { RuntimeSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
 import type {
@@ -20,11 +21,13 @@ import { AgentElapsed } from "../../components/chat/AgentElapsed";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../../components/ThreadHoverCard";
 import { Spinner } from "../../components/ui/spinner";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
+import { getClientSettings } from "../../hooks/useSettings";
 import { openSideThread } from "../../lib/sideChatPane";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { threadFamilies } from "../../state/threads";
 import { buildThreadRouteParams } from "../../threadRoutes";
+import { revealOwoSidePanel } from "../tuckedPanels";
 import { SubagentGlide } from "./SubagentGlide";
 import { useSubagentsOf } from "./subagentIndex";
 import { glideTargetKey } from "./glideTarget";
@@ -100,17 +103,26 @@ function SubagentCards(props: {
     return () => item.removeEventListener("click", onClick);
   }, []);
 
-  const openThread = (threadRef: ScopedThreadRef) =>
-    void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(threadRef) });
-  const openSubagent = (event: MouseEvent, threadId: ThreadId) => {
+  const goTo = (threadRef: ScopedThreadRef) =>
+    navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(threadRef) });
+  const openSubagent = async (event: MouseEvent, threadId: ThreadId) => {
+    const intent = event.metaKey || event.ctrlKey ? "alternate" : "primary";
+    const besideParent =
+      resolveSideThreadOpenTarget({
+        preference: getClientSettings().sideThreadOpenTarget,
+        intent,
+        panelAvailable: true,
+      }) === "panel";
+    // Beside its parent means on the parent's page. Go there first: opening the panel before
+    // leaving flashed it open on the page being left.
+    if (besideParent && !props.parentActive) await goTo(parentRef);
     const target = openSideThread({
       threadRef: scopeThreadRef(props.environmentId, threadId),
       panelRef: parentRef,
-      intent: event.metaKey || event.ctrlKey ? "alternate" : "primary",
-      navigate: openThread,
+      intent,
+      navigate: (threadRef) => void goTo(threadRef),
     });
-    // Beside its parent means on the parent's page, so go there when another thread is open.
-    if (target === "panel" && !props.parentActive) openThread(parentRef);
+    if (target === "panel") revealOwoSidePanel();
   };
 
   const stateLabel: Record<SubagentState, string> = {
@@ -150,7 +162,7 @@ function SubagentCards(props: {
                   data-owo-subagent-id={subagent.id}
                   data-state={state}
                   aria-current={subagent.id === openThreadId ? "page" : undefined}
-                  onClick={(event) => openSubagent(event, subagent.id)}
+                  onClick={(event) => void openSubagent(event, subagent.id)}
                 />
               }
             >

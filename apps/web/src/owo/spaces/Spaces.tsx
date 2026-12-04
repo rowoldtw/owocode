@@ -1,8 +1,9 @@
 // @effect-diagnostics globalTimers:off -- Gesture timing (end-of-swipe and enter animations) runs on plain DOM timers, outside any Effect fiber.
 // owo: Arc-style spaces: each project is a space, and a two-finger sideways swipe over the
-// thread list moves to the next or previous one. The list follows the fingers sideways; reaching
-// the switch point switches with a tick, a snapshot of the old list carrying on out with the new
-// one right beside it, like pages. A space is a project scope.
+// thread list moves to the next or previous one, like pages: as soon as the swipe picks a side, the
+// sidebar switches to that space and a still snapshot of the old list follows the fingers with the
+// new one right beside it. Reaching the switch point finishes the slide with a tick; letting go
+// short slides back and switches back. A space is a project scope.
 import { useGT } from "gt-react";
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
@@ -24,9 +25,10 @@ interface Space {
 }
 
 const SLIDE_MS = 320;
+const SETTLE_MS = 220;
 const SLIDE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
-/** Between the old space's list and the new one as they slide. */
-const PAGE_GAP = 12;
+/** How far into a swipe (of the way to the switch point) the next space is brought in beside. */
+const PEEK_AT = 0.06;
 
 /** The project scope button beside search (Sidebar.tsx marks it). */
 const spaceIcon = () => document.querySelector<HTMLElement>("[data-owo-space-icon]");
@@ -51,6 +53,7 @@ function snapshotList(list: HTMLElement) {
   const viewportRect = viewport.getBoundingClientRect();
   const listRect = list.getBoundingClientRect();
   const frame = document.createElement("div");
+  frame.dataset.owoSpaceGhost = "";
   frame.setAttribute("aria-hidden", "true");
   frame.inert = true;
   Object.assign(frame.style, {
@@ -76,6 +79,10 @@ function snapshotList(list: HTMLElement) {
   host.append(frame);
   return { frame, copy };
 }
+type Snapshot = NonNullable<ReturnType<typeof snapshotList>>;
+
+const sideOf = (direction: SwipeDirection) => (direction === "next" ? -1 : 1);
+const scopeOf = (space: Space) => (space.key === ALL_SPACE ? [] : [space.key]);
 
 export function OwoSpaces(props: {
   /** The sidebar's project scope menu items, in order. */
@@ -100,36 +107,15 @@ export function OwoSpaces(props: {
     scopeKeys.length === 0 ? ALL_SPACE : scopeKeys.length === 1 ? (scopeKeys[0] ?? null) : null;
   const [announcement, setAnnouncement] = useState("");
 
-  const targetFor = useEffectEvent((direction: SwipeDirection): Space | null => {
-    const key = nextSpaceKey(keys, activeKey, direction);
+  /** The space a swipe from `fromKey` lands on. */
+  const spaceFrom = useEffectEvent((fromKey: string | null, direction: SwipeDirection) => {
+    const key = nextSpaceKey(keys, fromKey, direction);
     return spaces.find((space) => space.key === key) ?? null;
   });
-  const commit = useEffectEvent((direction: SwipeDirection, shift: number) => {
-    const space = targetFor(direction);
-    if (space === null) return;
-    performOwoHaptic();
-    setAnnouncement(space.label);
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const before = listRef.current;
-    const snapshot = before === null || reduceMotion ? null : snapshotList(before);
-    // Rows mustn't also glide between the two lists (Sidebar.tsx checks this flag).
-    flag(before, "owoSpaceEnter", direction);
-    flag(spaceIcon(), "owoSpaceEnter", direction);
-    flushSync(() => onScopeKeysChange(space.key === ALL_SPACE ? [] : [space.key]));
-    const list = listRef.current;
-    list?.style.setProperty("--owo-space-shift", "0");
-    if (snapshot === null || list === null) {
-      snapshot?.frame.remove();
-      return;
-    }
-    // Old and new move by the same distance on the same curve, so they stay side by side.
-    const page = (direction === "next" ? -1 : 1) * (snapshot.frame.offsetWidth + PAGE_GAP);
-    const timing = { duration: SLIDE_MS, easing: SLIDE_EASE };
-    snapshot.copy
-      .animate([{ translate: `${shift}px 0` }, { translate: `${page}px 0` }], timing)
-      .finished.finally(() => snapshot.frame.remove());
-    list.animate([{ translate: `${shift - page}px 0` }, { translate: "0px 0" }], timing);
-  });
+  const current = useEffectEvent(() => ({ key: activeKey, scope: scopeKeys }));
+  const switchTo = useEffectEvent((scope: readonly string[]) =>
+    flushSync(() => onScopeKeysChange(scope)),
+  );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks horizontal trackpad swipes over the sidebar's thread list while mounted
   useEffect(() => {
@@ -138,14 +124,97 @@ export function OwoSpaces(props: {
     const bridge = window.desktopBridge;
     const endAfterMs = bridge === undefined ? GESTURE_END_MS : BRACKETED_GESTURE_END_MS;
     const gesture = createSpaceGesture({ endAfterMs });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let endTimer = 0;
     let swipingTimer = 0;
     let shift = 0;
+    // A slide still finishing; swipes wait for it rather than start from a space it's leaving.
+    let settling = false;
+    // With touch signals, a swipe ends when the fingers lift; the coast after it is not a new one.
+    let awaitingTouch = false;
     const root = document.documentElement;
+    const viewport = () =>
+      listRef.current?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null;
+
+    // While a swipe is under way the sidebar already shows the space it's heading to, under a
+    // snapshot of the one it left.
+    let peek: {
+      readonly fromKey: string | null;
+      readonly fromScope: readonly string[];
+      readonly scrollTop: number;
+      readonly snapshot: Snapshot;
+      toward: SwipeDirection;
+    } | null = null;
+
+    const startPeek = (toward: SwipeDirection) => {
+      const list = listRef.current;
+      const from = current();
+      const target = spaceFrom(from.key, toward);
+      if (list === null || target === null || reduceMotion.matches) return;
+      const snapshot = snapshotList(list);
+      if (snapshot === null) return;
+      peek = {
+        fromKey: from.key,
+        fromScope: from.scope,
+        scrollTop: viewport()?.scrollTop ?? 0,
+        snapshot,
+        toward,
+      };
+      // Rows mustn't glide between spaces (Sidebar.tsx checks this), and all of them draw while
+      // they're off to the side (owo.css).
+      list.dataset.owoSpaceEnter = toward;
+      switchTo(scopeOf(target));
+    };
+    const turnPeek = (toward: SwipeDirection) => {
+      if (peek === null || peek.toward === toward) return;
+      const target = spaceFrom(peek.fromKey, toward);
+      if (target === null) return;
+      peek.toward = toward;
+      switchTo(scopeOf(target));
+    };
+    const place = () => {
+      if (peek === null) return;
+      const page = sideOf(peek.toward) * peek.snapshot.frame.offsetWidth;
+      peek.snapshot.copy.style.translate = `${shift}px 0`;
+      listRef.current?.style.setProperty("--owo-space-shift", String(shift - page));
+    };
+    /** Slides the snapshot to `to` and the live list beside it, then clears the peek. */
+    const finishPeek = (to: "away" | "back", done: () => void) => {
+      const ended = peek;
+      peek = null;
+      if (ended === null) return;
+      settling = true;
+      const list = listRef.current;
+      const page = sideOf(ended.toward) * ended.snapshot.frame.offsetWidth;
+      const timing = { duration: to === "away" ? SLIDE_MS : SETTLE_MS, easing: SLIDE_EASE };
+      const snapshotTo = to === "away" ? page : 0;
+      list?.style.setProperty("--owo-space-shift", String(snapshotTo - page));
+      list?.animate(
+        [{ translate: `${shift - page}px 0` }, { translate: `${snapshotTo - page}px 0` }],
+        timing,
+      );
+      ended.snapshot.copy
+        .animate([{ translate: `${shift}px 0` }, { translate: `${snapshotTo}px 0` }], timing)
+        .finished.finally(() => {
+          settling = false;
+          done();
+          ended.snapshot.frame.remove();
+          const live = listRef.current;
+          live?.style.setProperty("--owo-space-shift", "0");
+          if (live !== null) delete live.dataset.owoSpaceEnter;
+        });
+      if (to === "back") return;
+      flag(spaceIcon(), "owoSpaceEnter", ended.toward);
+    };
 
     const show = (progress: number, toward: SwipeDirection | null) => {
-      shift = (toward === "next" ? -1 : 1) * progress * SWITCH_DISTANCE;
-      listRef.current?.style.setProperty("--owo-space-shift", String(shift));
+      shift = toward === null ? 0 : sideOf(toward) * progress * SWITCH_DISTANCE;
+      if (toward !== null && progress >= PEEK_AT) {
+        if (peek === null) startPeek(toward);
+        else turnPeek(toward);
+      }
+      if (peek !== null) place();
+      else listRef.current?.style.setProperty("--owo-space-shift", String(shift));
     };
     // Hides tooltips and hover cards from the first frame of a swipe until its animation is done.
     const holdTooltips = (forMs: number | null) => {
@@ -159,24 +228,48 @@ export function OwoSpaces(props: {
       const wasActive = gesture.isActive();
       const direction = coasting ? gesture.release() : gesture.end();
       if (!wasActive) return;
+      if (bridge !== undefined) awaitingTouch = true;
+      holdTooltips(SLIDE_MS);
       if (direction === null) {
-        flag(listRef.current, "owoSpaceSettling", "");
-        show(0, null);
-        holdTooltips(SLIDE_MS);
+        // Short of the switch point: back to the space it started in.
+        const ended = peek;
+        if (ended === null) {
+          flag(listRef.current, "owoSpaceSettling", "");
+          show(0, null);
+          return;
+        }
+        finishPeek("back", () => {
+          switchTo(ended.fromScope);
+          const scroller = viewport();
+          if (scroller !== null) scroller.scrollTop = ended.scrollTop;
+        });
+        shift = 0;
         return;
       }
-      commit(direction, shift);
+      performOwoHaptic();
+      const target = spaceFrom(peek?.fromKey ?? current().key, direction);
+      if (target !== null) setAnnouncement(target.label);
+      if (peek === null) {
+        // Reduced motion: no slide, just the switch.
+        if (target !== null) switchTo(scopeOf(target));
+        listRef.current?.style.setProperty("--owo-space-shift", "0");
+      } else {
+        finishPeek("away", () => {});
+      }
       shift = 0;
-      holdTooltips(SLIDE_MS);
     };
 
+    const inArea = (target: EventTarget | null) =>
+      target instanceof Node && viewport()?.parentElement?.contains(target) === true;
     const onWheel = (event: WheelEvent) => {
-      if (!(event.target instanceof Node) || !listRef.current?.contains(event.target)) return;
+      // Mid-swipe the pointer can be over the space the list moved out of, so the whole scroll
+      // area counts, not just the list.
+      if (!inArea(event.target) || settling || awaitingTouch) return;
       const frame = gesture.wheel(
         event.deltaX,
         event.deltaY,
         event.timeStamp,
-        (direction) => targetFor(direction) !== null,
+        (direction) => spaceFrom(peek?.fromKey ?? current().key, direction) !== null,
       );
       // A sideways swipe owns the wheel: the list doesn't also scroll up and down under it.
       if (gesture.isSideways()) event.preventDefault();
@@ -186,23 +279,22 @@ export function OwoSpaces(props: {
         endTimer = window.setTimeout(endGesture, endAfterMs);
       }
       if (frame === null) return;
-      // Switch the moment the swipe reaches the switch point, so it always takes the same time.
-      if (frame.armed) {
-        show(frame.progress, frame.toward);
-        endGesture(true);
-        return;
-      }
+      holdTooltips(null);
       // Follow the fingers directly: a settle transition left over from a pause would drag.
       delete listRef.current?.dataset.owoSpaceSettling;
-      holdTooltips(null);
       show(frame.progress, frame.toward);
+      // Switch the moment the swipe reaches the switch point, so it always takes the same time.
+      if (frame.armed) endGesture(true);
     };
     // Not passive, to hold vertical scroll during a swipe, so it listens on the sidebar only: a
     // blocking wheel listener on the document would slow scrolling everywhere else.
     const surface =
       listRef.current?.closest<HTMLElement>('[data-slot="sidebar-inner"]') ?? document;
     surface.addEventListener("wheel", onWheel as EventListener, { passive: false });
-    const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => gesture.begin());
+    const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => {
+      awaitingTouch = false;
+      gesture.begin();
+    });
     const unsubscribeEnd = bridge?.onTrackpadScrollEnd(() => endGesture());
     return () => {
       surface.removeEventListener("wheel", onWheel as EventListener);
@@ -210,6 +302,7 @@ export function OwoSpaces(props: {
       unsubscribeEnd?.();
       window.clearTimeout(endTimer);
       window.clearTimeout(swipingTimer);
+      peek?.snapshot.frame.remove();
       delete root.dataset.owoSpaceSwiping;
     };
   }, [listRef]);
