@@ -35,6 +35,13 @@ const autohideBar = () => document.documentElement.dataset.owoAutohideHeader !==
 const BAR = "[data-chat-header], [data-workspace-titlebar-controls], [data-sidebar-control]";
 const clickMode = () => adaptive() && document.documentElement.dataset.owoOpenOnClick !== undefined;
 const chatCard = () => document.querySelector("[data-chat-header]")?.parentElement ?? null;
+/** Menus, dialogs, their backdrops and toasts sit over the strips, portalled outside the app. */
+const overPopup = (target: EventTarget | null) =>
+  target instanceof Element &&
+  (target.closest('[role="dialog"], [role="menu"], [data-slot$="-popup"]') !== null ||
+    document.getElementById("root")?.contains(target) === false);
+/** The thread on screen, without the search a panel may keep in the address. */
+const route = () => location.pathname + location.hash.split("?")[0];
 
 /** Slides the tucked side panel out (Adaptive layout), once it has rendered. */
 export function revealOwoSidePanel(): void {
@@ -99,7 +106,7 @@ const bulgeReach = () =>
 
 export function startOwoTuckedPanels(): void {
   let hovered: HTMLElement | null = null;
-  let leaveTimer = 0;
+  const leaveTimers = new WeakMap<HTMLElement, number>();
   let dwellTimer = 0;
   let bulged: { readonly card: HTMLElement; readonly side: Side } | null = null;
 
@@ -135,18 +142,22 @@ export function startOwoTuckedPanels(): void {
   };
 
   const leave = (previous: HTMLElement | null) => {
-    window.clearTimeout(leaveTimer);
     if (previous?.dataset.owoExpanded === undefined) return;
-    leaveTimer = window.setTimeout(() => {
-      if (previous !== hovered) delete previous.dataset.owoExpanded;
-    }, LEAVE_GRACE_MS);
+    // One timer per panel: entering or leaving another panel leaves this one's tuck pending.
+    window.clearTimeout(leaveTimers.get(previous));
+    leaveTimers.set(
+      previous,
+      window.setTimeout(() => {
+        if (previous !== hovered) delete previous.dataset.owoExpanded;
+      }, LEAVE_GRACE_MS),
+    );
   };
 
   // Which strip the pointer is on goes by where it is, not what's under it: other things can
   // cover a strip, and a slow move into one may not enter any new element.
   let dwellSide: Side | null = null;
-  const follow = (x: number, y: number, overPopup: boolean) => {
-    const side = overPopup ? null : stripAt(x, y, bulged === null ? 0 : bulgeReach());
+  const follow = (x: number, y: number, covered: boolean) => {
+    const side = covered ? null : stripAt(x, y, bulged === null ? 0 : bulgeReach());
     if (clickMode()) {
       if (side === null) unbulge();
       else bulge(side);
@@ -161,10 +172,7 @@ export function startOwoTuckedPanels(): void {
     "pointermove",
     (event) => {
       if (!adaptive() || event.pointerType === "touch") return;
-      const overPopup =
-        event.target instanceof Element &&
-        event.target.closest('[role="dialog"], [role="menu"], [data-slot$="-popup"]') !== null;
-      follow(event.clientX, event.clientY, overPopup);
+      follow(event.clientX, event.clientY, overPopup(event.target));
     },
     { passive: true },
   );
@@ -187,7 +195,10 @@ export function startOwoTuckedPanels(): void {
     "click",
     (event) => {
       if (!clickMode() || !(event.target instanceof Element)) return;
-      const side = stripAt(event.clientX, event.clientY, bulged === null ? 0 : bulgeReach());
+      // A click on something over a strip is that thing's click.
+      const side = overPopup(event.target)
+        ? null
+        : stripAt(event.clientX, event.clientY, bulged === null ? 0 : bulgeReach());
       if (side !== null) {
         // It may have landed on the edge of the chat under the bulge.
         event.preventDefault();
@@ -212,9 +223,12 @@ export function startOwoTuckedPanels(): void {
   const revealOpened = () => {
     if (!adaptive()) return;
     const before = openSides();
+    // Another thread's panels were already open: they arrive tucked, as they'd be left.
+    const from = route();
     // A panel can take a few frames to mount (lazy surfaces); watch briefly for it.
     let frames = 0;
     const check = () => {
+      if (route() !== from) return;
       const opened = openSides().filter((side) => !before.includes(side));
       for (const side of opened)
         document.querySelector<HTMLElement>(ELEMENT[side])?.setAttribute("data-owo-expanded", "");
