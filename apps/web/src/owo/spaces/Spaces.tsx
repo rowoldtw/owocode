@@ -323,8 +323,8 @@ export function OwoSpaces(props: {
         slide(listRef.current, 0);
         chosen(from);
       } else {
-        const from = peek.fromScope;
-        finishPeek("away", () => chosen(from));
+        chosen(peek.fromScope);
+        finishPeek("away", () => {});
       }
       shift = 0;
     };

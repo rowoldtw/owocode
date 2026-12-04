@@ -88,6 +88,7 @@ import {
   type ReactNode,
 } from "react";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
+import { flushSync } from "react-dom";
 
 import {
   isAtomCommandInterrupted,
@@ -1535,32 +1536,31 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         spaceThreadsRef.current.set(fromKey, { draftId: routeTarget.draftId });
     }
     if (toKey === undefined || toKey === fromKey) return;
-    requestAnimationFrame(() => {
-      const remembered = spaceThreadsRef.current.get(toKey);
-      if (
-        remembered !== undefined &&
-        "draftId" in remembered &&
-        useComposerDraftStore.getState().getDraftSession(remembered.draftId) != null
-      ) {
-        void router.navigate({ to: "/draft/$draftId", params: { draftId: remembered.draftId } });
-        return;
-      }
-      const rememberedKey =
-        remembered !== undefined && "thread" in remembered
-          ? scopedThreadKey(remembered.thread)
-          : undefined;
-      const key =
-        rememberedKey !== undefined && threadByKeyRef.current.has(rememberedKey)
-          ? rememberedKey
-          : orderedThreadKeysRef.current[0];
-      const thread = key === undefined ? undefined : threadByKeyRef.current.get(key);
-      if (thread === undefined || key === routeThreadKey) return;
-      void navigateToThread(scopeThreadRef(thread.environmentId, thread.id));
-    });
+    const remembered = spaceThreadsRef.current.get(toKey);
+    if (
+      remembered !== undefined &&
+      "draftId" in remembered &&
+      useComposerDraftStore.getState().getDraftSession(remembered.draftId) != null
+    ) {
+      void router.navigate({ to: "/draft/$draftId", params: { draftId: remembered.draftId } });
+      return;
+    }
+    const rememberedKey =
+      remembered !== undefined && "thread" in remembered
+        ? scopedThreadKey(remembered.thread)
+        : undefined;
+    const key =
+      rememberedKey !== undefined && threadByKeyRef.current.has(rememberedKey)
+        ? rememberedKey
+        : orderedThreadKeysRef.current[0];
+    const thread = key === undefined ? undefined : threadByKeyRef.current.get(key);
+    if (thread === undefined || key === routeThreadKey) return;
+    void navigateToThread(scopeThreadRef(thread.environmentId, thread.id));
   };
+  // Synchronous, so the list (and the refs read above) already show the new space.
   const chooseSpace = (keys: readonly string[]) => {
     const from = projectScopeKeys;
-    setProjectScopeKeys(keys);
+    flushSync(() => setProjectScopeKeys(keys));
     openSpaceThread(from, keys);
   };
 
