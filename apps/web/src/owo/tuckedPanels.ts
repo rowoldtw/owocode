@@ -1,13 +1,9 @@
 // @effect-diagnostics globalTimers:off -- Short DOM grace and dwell timers, outside any Effect fiber.
-// owo: the Adaptive layout's tucked strips around the chat card: the bar along the top (owo.css
-// alone), the side panel on the right, the terminal along the bottom and the bots rail on the
-// left. A closed side panel or terminal isn't on the page at all, so the card keeps its strip of
-// frame itself (owo.css), and that strip opens it. Without "open on click", hovering a strip
-// opens it (owo.css :hover; a closed panel's strip after a short rest). With it, hovering a strip
-// bulges it (the card's edge springs in, data-owo-strip-hover on the card) with a light tick, and
-// a click opens it (data-owo-expanded). Either way it tucks away a moment after the pointer leaves.
-// The app can also open one itself (a sub-agent opened beside its parent), which then stays out
-// until the pointer has been on it and left.
+// owo: the Adaptive layout's tucked strips around the chat card: the side panel on the right, the
+// terminal along the bottom and the bots rail on the left (the top bar is owo.css's alone). A
+// closed side panel or terminal keeps a strip of the card's own frame (owo.css) that opens it.
+// Hover mode opens a strip on hover; click mode bulges it with a tick (data-owo-strip-hover on
+// the card) and opens it on a click (data-owo-expanded). Either tucks away a moment after leaving.
 
 import { performOwoHaptic } from "./haptics";
 
@@ -15,12 +11,7 @@ const SIDE_PANEL =
   '[data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not([data-workspace-unavailable])';
 const TERMINAL = '.grid:not(.hidden):has(> * > [data-terminal-owner="drawer"])';
 const RAIL = "[data-owo-bots-rail]";
-const TUCKED = [
-  "html[data-owo-autohide-header] [data-chat-header]",
-  SIDE_PANEL,
-  TERMINAL,
-  RAIL,
-].join(", ");
+const TUCKED = [SIDE_PANEL, TERMINAL, RAIL].join(", ");
 /** How long an opened strip stays out after the pointer leaves it. */
 const LEAVE_GRACE_MS = 300;
 /** How long the pointer rests on a closed panel's strip before it opens (hover mode). */
@@ -156,13 +147,6 @@ export function startOwoTuckedPanels(): void {
       const previous = hovered;
       hovered = next;
       leave(previous);
-      // The bar bulges through owo.css alone, but ticks the same.
-      if (
-        clickMode() &&
-        next?.matches("[data-chat-header]") === true &&
-        next.dataset.owoExpanded === undefined
-      )
-        performOwoHaptic();
     },
     { capture: true, passive: true },
   );

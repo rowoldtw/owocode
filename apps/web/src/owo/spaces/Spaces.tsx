@@ -120,6 +120,8 @@ export function OwoSpaces(props: {
   /** The sidebar's project scope: none is "All", one is that project's space. */
   readonly scopeKeys: ReadonlyArray<string>;
   readonly onScopeKeysChange: (keys: readonly string[]) => void;
+  /** A swipe switched spaces for good (its slide done). */
+  readonly onSpaceChosen: (from: readonly string[], to: readonly string[]) => void;
   /** The sidebar's thread list: swipes over it switch spaces, and it follows them. */
   readonly listRef: RefObject<HTMLElement | null>;
 }) {
@@ -144,6 +146,7 @@ export function OwoSpaces(props: {
   const switchTo = useEffectEvent((scope: readonly string[]) =>
     flushSync(() => onScopeKeysChange(scope)),
   );
+  const chosen = useEffectEvent((from: readonly string[]) => props.onSpaceChosen(from, scopeKeys));
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks horizontal trackpad swipes over the sidebar's thread list while mounted
   useEffect(() => {
@@ -315,10 +318,13 @@ export function OwoSpaces(props: {
       if (target !== null) setAnnouncement(target.label);
       if (peek === null) {
         // Reduced motion: no slide, just the switch.
+        const from = current().scope;
         if (target !== null) switchTo(scopeOf(target));
         slide(listRef.current, 0);
+        chosen(from);
       } else {
-        finishPeek("away", () => {});
+        const from = peek.fromScope;
+        finishPeek("away", () => chosen(from));
       }
       shift = 0;
     };

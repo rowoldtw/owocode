@@ -1515,6 +1515,35 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
   };
 
+  // owo: each space keeps its own open thread. Choosing a space (its menu or a swipe) opens the
+  // thread last open there, else its first one, once the new list has rendered.
+  const spaceThreadsRef = useRef(new Map<string, ScopedThreadRef>());
+  const openSpaceThread = (from: readonly string[], to: readonly string[]) => {
+    const spaceKey = (keys: readonly string[]) =>
+      keys.length === 0 ? "all" : keys.length === 1 ? keys[0] : undefined;
+    const fromKey = spaceKey(from);
+    const toKey = spaceKey(to);
+    if (fromKey !== undefined && routeThreadRef !== null)
+      spaceThreadsRef.current.set(fromKey, routeThreadRef);
+    if (toKey === undefined || toKey === fromKey) return;
+    requestAnimationFrame(() => {
+      const remembered = spaceThreadsRef.current.get(toKey);
+      const rememberedKey = remembered === undefined ? undefined : scopedThreadKey(remembered);
+      const key =
+        rememberedKey !== undefined && threadByKeyRef.current.has(rememberedKey)
+          ? rememberedKey
+          : orderedThreadKeysRef.current[0];
+      const thread = key === undefined ? undefined : threadByKeyRef.current.get(key);
+      if (thread === undefined || key === routeThreadKey) return;
+      void navigateToThread(scopeThreadRef(thread.environmentId, thread.id));
+    });
+  };
+  const chooseSpace = (keys: readonly string[]) => {
+    const from = projectScopeKeys;
+    setProjectScopeKeys(keys);
+    openSpaceThread(from, keys);
+  };
+
   const handleThreadFileDrop = async (threadRef: ScopedThreadRef, files: File[]) => {
     const dropId = queuePendingFileDrop({ threadRef, files });
     const landedBefore =
@@ -3134,7 +3163,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       dispatchProjectScopeMenu({ type: "open-changed", open: false });
                       openAddProjectCommandPalette();
                     } else if (item.value === "all") {
-                      setProjectScopeKeys([]);
+                      chooseSpace([]);
                     } else if (
                       eventDetails.event instanceof MouseEvent &&
                       eventDetails.event.shiftKey
@@ -3143,7 +3172,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       eventDetails.cancel();
                       toggleProjectScopeKey(item.value);
                     } else {
-                      setProjectScopeKeys([item.value]);
+                      chooseSpace([item.value]);
                     }
                   }}
                 >
@@ -3822,6 +3851,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         projectByScopeKey={projectGroupByScopeKey}
         scopeKeys={projectScopeKeys}
         onScopeKeysChange={setProjectScopeKeys}
+        onSpaceChosen={openSpaceThread}
         listRef={sidebarContentRef}
       />
       <SidebarChromeFooter />

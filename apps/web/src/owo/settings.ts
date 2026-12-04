@@ -2,16 +2,9 @@
 // <html> as a data attribute so owo.css can react without React re-rendering anything.
 import { useSyncExternalStore } from "react";
 
-/**
- * Default: the top bar and panels sit beside the chat as usual. Adaptive: the top bar hides until
- * the pointer reaches it, and the terminal, side panel and bots rail tuck against their edges,
- * peeking out, until hovered.
- */
-export type OwoLayout = "default" | "adaptive";
-
 export interface OwoSettings {
-  readonly layout: OwoLayout;
-  /** Adaptive: tucked panels open on hover, or bulge on hover and open on a click. */
+  /** The tucked side panel, terminal and bots rail open on hover, or bulge on hover and open on a
+   * click. (The top bar always opens on hover.) */
   readonly adaptiveOpen: "hover" | "click";
   /** A rail of bots along the chat's left edge. (Was `botsRail`, on by default; that one is
    * ignored so an empty rail stops showing until it's asked for.) */
@@ -26,7 +19,6 @@ export interface OwoSettings {
 
 const STORAGE_KEY = "owo:settings:v1";
 const DEFAULTS: OwoSettings = {
-  layout: "default",
   adaptiveOpen: "hover",
   botsShown: false,
   compactComposer: true,
@@ -41,17 +33,7 @@ function load(): OwoSettings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === null) return DEFAULTS;
-    const stored = JSON.parse(raw) as Partial<OwoSettings> & {
-      autoHideChatHeader?: boolean;
-      autoHidePanels?: boolean;
-    };
-    // Before layouts there were separate auto-hide switches; either one on means adaptive.
-    const layout: OwoLayout =
-      stored.layout ??
-      (stored.autoHideChatHeader === true || stored.autoHidePanels === true
-        ? "adaptive"
-        : "default");
-    return { ...DEFAULTS, ...stored, layout };
+    return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<OwoSettings>) };
   } catch {
     return DEFAULTS;
   }
@@ -64,8 +46,10 @@ function setFlag(name: string, on: boolean) {
 }
 
 function applyToDocument(settings: OwoSettings) {
-  setFlag("owoAutohideHeader", settings.layout === "adaptive");
-  setFlag("owoAutohidePanels", settings.layout === "adaptive");
+  // The Adaptive layout, the only one: the top bar hides until the pointer reaches it, and the
+  // terminal, side panel and bots rail tuck against their edges, peeking out, until opened.
+  setFlag("owoAutohideHeader", true);
+  setFlag("owoAutohidePanels", true);
   setFlag("owoBots", settings.botsShown);
   setFlag("owoOpenOnClick", settings.adaptiveOpen === "click");
   setFlag("owoCompactComposer", settings.compactComposer);
