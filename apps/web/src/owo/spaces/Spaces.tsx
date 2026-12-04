@@ -137,11 +137,16 @@ export function OwoSpaces(props: {
     let endTimer = 0;
     let swipingTimer = 0;
     let shift = 0;
-    // A slide still finishing; swipes wait for it rather than start from a space it's leaving.
+    // A slide still finishing: its coast waits for it, and a new swipe finishes it at once.
     let settling = false;
+    let finishSettle = () => {};
     // The coast after a swipe ends is not a new swipe: input is ignored until it pauses.
     let inCoast = false;
     let lastWheelAt = Number.NEGATIVE_INFINITY;
+    // The desktop's touch-down signal trails its own swipe's first wheel events (it's sent once the
+    // page has handled one), by more when the switch keeps the page busy. Only a second one within a
+    // wheel stream means the fingers came down again.
+    let streamTouched = false;
     const root = document.documentElement;
     const viewport = () =>
       listRef.current?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null;
@@ -203,20 +208,32 @@ export function OwoSpaces(props: {
       const timing = { duration: to === "away" ? SLIDE_MS : SETTLE_MS, easing: SLIDE_EASE };
       const snapshotTo = to === "away" ? page : 0;
       slide(list, snapshotTo - page);
-      list?.animate(
-        [{ translate: `${shift - page}px 0` }, { translate: `${snapshotTo - page}px 0` }],
+      const copySlide = ended.snapshot.copy.animate(
+        [{ translate: `${shift}px 0` }, { translate: `${snapshotTo}px 0` }],
         timing,
       );
-      ended.snapshot.copy
-        .animate([{ translate: `${shift}px 0` }, { translate: `${snapshotTo}px 0` }], timing)
-        .finished.finally(() => {
-          settling = false;
-          done();
-          ended.snapshot.frame.remove();
-          const live = listRef.current;
-          slide(live, 0);
-          if (live !== null) delete live.dataset.owoSpaceEnter;
-        });
+      const animations = [
+        copySlide,
+        list?.animate(
+          [{ translate: `${shift - page}px 0` }, { translate: `${snapshotTo - page}px 0` }],
+          timing,
+        ),
+      ];
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        settling = false;
+        finishSettle = () => {};
+        for (const animation of animations) animation?.cancel();
+        done();
+        ended.snapshot.frame.remove();
+        const live = listRef.current;
+        slide(live, 0);
+        if (live !== null) delete live.dataset.owoSpaceEnter;
+      };
+      finishSettle = finish;
+      void copySlide.finished.then(finish, () => {});
       if (to === "back") return;
       flag(spaceIcon(), "owoSpaceEnter", ended.toward);
     };
@@ -274,6 +291,12 @@ export function OwoSpaces(props: {
       shift = 0;
     };
 
+    /** Whatever follows is a new swipe, not the last one's coast; a slide still going finishes. */
+    const fingersDown = () => {
+      inCoast = false;
+      gesture.begin();
+      finishSettle();
+    };
     const inArea = (target: EventTarget | null) =>
       target instanceof Node && viewport()?.parentElement?.contains(target) === true;
     let latched: EventTarget | null = null;
@@ -305,8 +328,8 @@ export function OwoSpaces(props: {
       // A pause means the fingers are down again: a new swipe, even after a vertical scroll or a
       // switch whose coast the tracker is still ignoring (the touch-down signal can go missing).
       if (gap >= COAST_GAP_MS) {
-        inCoast = false;
-        gesture.begin();
+        streamTouched = false;
+        fingersDown();
       }
       if (inCoast) return;
       if (settling) return;
@@ -337,9 +360,11 @@ export function OwoSpaces(props: {
       listRef.current?.closest<HTMLElement>('[data-slot="sidebar-inner"]') ?? document;
     surface.addEventListener("wheel", onWheel as EventListener, { passive: false });
     const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => {
-      // Fingers back down: whatever follows is a new swipe, not the last one's coast.
-      inCoast = false;
-      gesture.begin();
+      if (!streamTouched) {
+        streamTouched = true;
+        return;
+      }
+      fingersDown();
     });
     const unsubscribeEnd = bridge?.onTrackpadScrollEnd(() => endGesture());
     return () => {

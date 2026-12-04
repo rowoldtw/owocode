@@ -260,6 +260,7 @@ import {
 import { SidebarContent, SidebarGroup, useSidebar } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { OwoSpaces } from "../owo/spaces/Spaces";
+import { toggleOwoShelf } from "../owo/shelfMotion";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { TooltipScrollDismissArea } from "./ui/tooltip";
 import {
@@ -603,11 +604,20 @@ function useSidebarThreads(input: {
         count: current.count + SETTLED_TAIL_PAGE_COUNT,
       })),
     settledShelfExpanded,
-    toggleSettledShelf: () => setSettledShelfExpanded((value) => !value),
+    toggleSettledShelf: () =>
+      toggleOwoShelf("settled", settledShelfExpanded, () =>
+        setSettledShelfExpanded((value) => !value),
+      ),
     snoozedShelfExpanded,
-    toggleSnoozedShelf: () => setSnoozedShelfExpanded((value) => !value),
+    toggleSnoozedShelf: () =>
+      toggleOwoShelf("snoozed", snoozedShelfExpanded, () =>
+        setSnoozedShelfExpanded((value) => !value),
+      ),
     workingShelfExpanded,
-    toggleWorkingShelf: () => setWorkingShelfExpanded((value) => !value),
+    toggleWorkingShelf: () =>
+      toggleOwoShelf("working", workingShelfExpanded, () =>
+        setWorkingShelfExpanded((value) => !value),
+      ),
     projectFolders,
     toggleProjectFolder: (group: SidebarProjectSnapshot) => {
       const keys = sidebarFolderExpansionKeys(group);
