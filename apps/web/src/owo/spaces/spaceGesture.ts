@@ -1,7 +1,7 @@
 // owo: the spaces swipe tracker, DOM-free for tests. Swiping far enough arms a switch, which
 // happens once the fingers let go: the desktop's end-of-touch signal, coasting setting in (macOS
 // momentum decays at a near-constant rate), or the caller's short quiet timer. Swiping back first
-// disarms it. Nothing moves before the switch: the caller only shows progress.
+// disarms it. The caller moves the list with the progress.
 
 import { isMomentumTail } from "../../components/HistorySwipeNavigation";
 

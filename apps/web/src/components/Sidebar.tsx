@@ -2080,7 +2080,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // Shelf rows would travel over stationary headers below the bottom-anchored shelf.
     const shelvesUnchanged = previousShelfExpansionKeyRef.current === shelfExpansionKey;
     previousShelfExpansionKeyRef.current = shelfExpansionKey;
-    listMotionRef.current?.update(listMotionPass.animate && shelvesUnchanged);
+    // owo: a space switch slides the whole list in, so its rows don't also glide and fade.
+    const spaceSwitch = sidebarContentRef.current?.dataset.owoSpaceEnter !== undefined;
+    listMotionRef.current?.update(listMotionPass.animate && shelvesUnchanged && !spaceSwitch);
   }, [listMotionPass, shelfExpansionKey]);
   const handleThreadDragOver = (event: DragOverEvent) => {
     const target = event.over

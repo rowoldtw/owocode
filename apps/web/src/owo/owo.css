@@ -80,15 +80,53 @@ html[data-owo-vibrancy] [data-slot="sidebar-inner"] {
     transparent
   ) !important;
 }
+/* No edge line. A transparent border isn't enough: it shows the bare material, which in dark mode
+   is brighter than the tinted sidebar and reads as a straight line past the page's curves. */
 html[data-owo-vibrancy] [data-slot="sidebar-container"] {
-  border-color: transparent !important;
+  border-width: 0 !important;
 }
 /* One piece: the sidebar never slides under the window controls. It stays anchored to the
    window and the page glides over it. The page is translucent, so the sidebar is clipped at the
    page's moving edge (same duration and curve) rather than showing through it. */
 html[data-owo-vibrancy] [data-slot="sidebar"][data-side="left"] [data-slot="sidebar-container"] {
   left: 0 !important;
-  clip-path: inset(0 0 0 0);
+  clip-path: inset(0 calc(var(--owo-page-radius) * -1) 0 0);
+}
+/* The sidebar's tint carries on into the two corners the page curves away from; otherwise they
+   show the bare material, which in dark mode is much brighter than the tinted sidebar. */
+html[data-owo-vibrancy]
+  [data-slot="sidebar"][data-side="left"]
+  [data-slot="sidebar-container"]::before,
+html[data-owo-vibrancy]
+  [data-slot="sidebar"][data-side="left"]
+  [data-slot="sidebar-container"]::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  width: var(--owo-page-radius);
+  height: var(--owo-page-radius);
+  background-color: color-mix(in srgb, var(--sidebar) var(--owo-sidebar-tint), transparent);
+  pointer-events: none;
+}
+html[data-owo-vibrancy]
+  [data-slot="sidebar"][data-side="left"]
+  [data-slot="sidebar-container"]::before {
+  top: 0;
+  mask: radial-gradient(
+    circle at 100% 100%,
+    transparent calc(var(--owo-page-radius) - 0.5px),
+    #000 var(--owo-page-radius)
+  );
+}
+html[data-owo-vibrancy]
+  [data-slot="sidebar"][data-side="left"]
+  [data-slot="sidebar-container"]::after {
+  bottom: 0;
+  mask: radial-gradient(
+    circle at 100% 0,
+    transparent calc(var(--owo-page-radius) - 0.5px),
+    #000 var(--owo-page-radius)
+  );
 }
 html[data-owo-vibrancy]
   [data-panel-animations="true"]
@@ -577,97 +615,65 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
   color: var(--muted-foreground);
 }
 
-/* Spaces (owo/spaces): swiping sideways over the thread list moves between projects. Nothing moves
-   while swiping: the list blurs (up to a cap) and the project icon beside search slides and fades
-   as the swipe nears the switch point, where it arms (the list sinks a touch). Lifting then
-   switches: the old list slides out, the new one slides in. No sideways scrolling or bounce. */
+/* Spaces (owo/spaces): swiping sideways over the thread list moves between projects, like Arc. The
+   list follows the fingers sideways and nothing else changes; at the switch point it carries on
+   out and the next project's list slides in from the other side. Letting go early slides it back.
+   Thread tooltips and hover cards stay hidden for the whole swipe. */
 [data-slot="sidebar"] [data-sidebar="content"] {
-  filter: blur(calc(var(--owo-space-progress, 0) * 5px));
-  opacity: calc(1 - var(--owo-space-progress, 0) * 0.35);
-  transition: scale 160ms var(--owo-ease);
-}
-[data-slot="sidebar"] [data-sidebar="content"][data-owo-space-armed] {
-  scale: 0.97;
-}
-[data-owo-space-icon][data-owo-space-armed] > * {
-  scale: 0.75;
+  translate: calc(var(--owo-space-shift, 0) * 1px) 0;
 }
 [data-slot="sidebar"] [data-slot="scroll-area-viewport"]:has([data-sidebar="content"]) {
   overflow-x: hidden !important;
   overscroll-behavior-x: none;
 }
-[data-owo-space-icon] > * {
-  translate: calc(var(--owo-space-dir, -1) * var(--owo-space-progress, 0) * 6px) 0;
-  scale: calc(1 - var(--owo-space-progress, 0) * 0.2);
-  opacity: calc(1 - var(--owo-space-progress, 0) * 0.6);
+[data-slot="sidebar"] [data-sidebar="content"][data-owo-space-settling] {
+  transition: translate 220ms var(--owo-ease);
 }
-[data-slot="sidebar"] [data-sidebar="content"][data-owo-space-settling],
-[data-owo-space-icon][data-owo-space-settling] > * {
-  transition:
-    filter 200ms var(--owo-ease),
-    translate 200ms var(--owo-ease),
-    scale 200ms var(--owo-ease),
-    opacity 200ms var(--owo-ease);
+html[data-owo-space-swiping] [data-slot="tooltip-positioner"] {
+  visibility: hidden !important;
 }
 @keyframes owo-space-out-next {
   to {
-    translate: -2.5rem 0;
-    scale: 0.97;
+    translate: -100% 0;
     opacity: 0;
   }
 }
 @keyframes owo-space-out-previous {
   to {
-    translate: 2.5rem 0;
-    scale: 0.97;
+    translate: 100% 0;
     opacity: 0;
   }
 }
 @keyframes owo-space-in-next {
   from {
-    translate: 2.5rem 0;
-    filter: blur(5px);
-    opacity: 0;
+    translate: 100% 0;
   }
 }
 @keyframes owo-space-in-previous {
   from {
-    translate: -2.5rem 0;
-    filter: blur(5px);
-    opacity: 0;
+    translate: -100% 0;
   }
 }
 [data-sidebar="content"][data-owo-space-leave="next"] {
-  animation: owo-space-out-next 90ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: owo-space-out-next 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 [data-sidebar="content"][data-owo-space-leave="previous"] {
-  animation: owo-space-out-previous 90ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-@keyframes owo-space-icon-in-next {
-  from {
-    translate: 6px 0;
-    scale: 0.7;
-    opacity: 0;
-  }
-}
-@keyframes owo-space-icon-in-previous {
-  from {
-    translate: -6px 0;
-    scale: 0.7;
-    opacity: 0;
-  }
+  animation: owo-space-out-previous 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 [data-sidebar="content"][data-owo-space-enter="next"] {
-  animation: owo-space-in-next 200ms var(--owo-ease);
+  animation: owo-space-in-next 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 [data-sidebar="content"][data-owo-space-enter="previous"] {
-  animation: owo-space-in-previous 200ms var(--owo-ease);
+  animation: owo-space-in-previous 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-[data-owo-space-icon][data-owo-space-enter="next"] > * {
-  animation: owo-space-icon-in-next 180ms var(--owo-ease);
+/* The project icon beside search swaps with a quick fade. */
+@keyframes owo-space-icon-in {
+  from {
+    opacity: 0;
+  }
 }
-[data-owo-space-icon][data-owo-space-enter="previous"] > * {
-  animation: owo-space-icon-in-previous 180ms var(--owo-ease);
+[data-owo-space-icon][data-owo-space-enter] > * {
+  animation: owo-space-icon-in 160ms var(--owo-ease);
 }
 @media (prefers-reduced-motion: reduce) {
   [data-owo-space-enter],
