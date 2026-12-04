@@ -12,9 +12,12 @@ import { startOwoTuckedPanels } from "./tuckedPanels";
 import { startOwoSettings } from "./settings";
 import { startOwoWindowButtons } from "./windowButtons";
 
+// Only in a real page (not under a test's stand-in document).
+const page = typeof document !== "undefined" && document.documentElement !== undefined;
+
 // The desktop window draws native vibrancy on macOS (apps/desktop/src/owo/vibrancy.ts).
 // This attribute turns on the layout that lets it show through.
-if (typeof document !== "undefined" && isElectron && isMacPlatform(navigator.platform)) {
+if (page && isElectron && isMacPlatform(navigator.platform)) {
   document.documentElement.dataset.owoVibrancy = "";
   startOwoWindowButtons();
   startOwoComposerUnderlay();
@@ -23,7 +26,7 @@ if (typeof document !== "undefined" && isElectron && isMacPlatform(navigator.pla
 
 // Everywhere (web too): OwO's own settings, and the chat lane easing aside when the thread
 // details card opens.
-if (typeof document !== "undefined") {
+if (page) {
   startOwoSettings();
   startOwoDetailsMotion();
   startOwoQuietScrollbars();

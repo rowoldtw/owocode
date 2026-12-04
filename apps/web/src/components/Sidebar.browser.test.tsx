@@ -551,6 +551,12 @@ describe("sidebar settled pagination", () => {
       '[data-sidebar-row="shelf:settled"]',
     )!;
     if (shelf.getAttribute("aria-expanded") === "false") await act(() => shelf.click());
+    // owo: the shelf's rows grow in (owo/shelfMotion.ts); the list only overflows once they have.
+    await Promise.all(
+      [...screen.container.querySelectorAll("li")]
+        .flatMap((row) => row.getAnimations())
+        .map((animation) => animation.finished),
+    );
     const more = screen.getByRole("button", { name: "Show 25 more", exact: true });
     await expect.element(more).toBeInTheDocument();
     const moreButton = more.element() as HTMLButtonElement;

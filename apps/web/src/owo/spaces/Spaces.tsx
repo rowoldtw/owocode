@@ -387,7 +387,8 @@ export function OwoSpaces(props: {
       if (frame === null) return;
       holdTooltips(null);
       // Follow the fingers directly: a settle transition left over from a pause would drag.
-      delete listRef.current?.dataset.owoSpaceSettling;
+      const list = listRef.current;
+      if (list !== null) delete list.dataset.owoSpaceSettling;
       show(frame.progress, frame.toward, frame.overscroll);
       // Switch the moment the swipe reaches the switch point, so it always takes the same time.
       if (frame.armed) endGesture(true);
