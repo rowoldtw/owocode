@@ -302,8 +302,13 @@ export function OwoSpaces(props: {
     const handleWheel = (event: WheelEvent) => {
       const gap = event.timeStamp - lastWheelAt;
       lastWheelAt = event.timeStamp;
-      if (inCoast && gap < COAST_GAP_MS) return;
-      inCoast = false;
+      // A pause means the fingers are down again: a new swipe, even after a vertical scroll or a
+      // switch whose coast the tracker is still ignoring (the touch-down signal can go missing).
+      if (gap >= COAST_GAP_MS) {
+        inCoast = false;
+        gesture.begin();
+      }
+      if (inCoast) return;
       if (settling) return;
       const frame = gesture.wheel(
         event.deltaX,
