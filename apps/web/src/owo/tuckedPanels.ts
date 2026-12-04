@@ -4,6 +4,8 @@
 // closed side panel or terminal keeps a strip of the card's own frame (owo.css) that opens it.
 // Hover mode opens a strip on hover; click mode bulges it with a tick (data-owo-strip-hover on
 // the card) and opens it on a click (data-owo-expanded). Either tucks away a moment after leaving.
+// A panel opened any other way (its toggle, a shortcut, the command palette) comes out opened too,
+// and the top bar ticks as it slides out on hover.
 
 import { performOwoHaptic } from "./haptics";
 
@@ -26,6 +28,9 @@ const TOGGLE: Partial<Record<Side, string>> = {
 };
 
 const adaptive = () => document.documentElement.dataset.owoAutohidePanels !== undefined;
+const autohideBar = () => document.documentElement.dataset.owoAutohideHeader !== undefined;
+/** The top bar and the window controls that come and go with it. */
+const BAR = "[data-chat-header], [data-workspace-titlebar-controls], [data-sidebar-control]";
 const clickMode = () => adaptive() && document.documentElement.dataset.owoOpenOnClick !== undefined;
 const chatCard = () => document.querySelector("[data-chat-header]")?.parentElement ?? null;
 
@@ -56,6 +61,9 @@ function stripAt(x: number, y: number, reach = 0): Side | null {
   )
     return null;
   const style = getComputedStyle(card);
+  // The bar's height along the top belongs to the bar and the window's panel toggles over it.
+  const barBottom =
+    cardRect.top + (Number.parseFloat(style.getPropertyValue("--workspace-topbar-height")) || 0);
   for (const side of ["right", "bottom", "left"] as const) {
     const element = document.querySelector<HTMLElement>(ELEMENT[side]);
     if (element?.dataset.owoExpanded !== undefined) continue;
@@ -69,7 +77,7 @@ function stripAt(x: number, y: number, reach = 0): Side | null {
     const rect = element?.getBoundingClientRect() ?? cardRect;
     if (side === "right") {
       const depth = Math.max(reach, element ? rect.width : padding);
-      if (x >= rect.right - depth && x <= rect.right && y >= rect.top && y <= rect.bottom)
+      if (x >= rect.right - depth && x <= rect.right && y >= barBottom && y <= rect.bottom)
         return side;
     } else if (side === "bottom") {
       const depth = Math.max(reach, element ? rect.height : padding);
@@ -77,7 +85,7 @@ function stripAt(x: number, y: number, reach = 0): Side | null {
         return side;
     } else {
       const depth = Math.max(reach, rect.width);
-      if (x >= rect.left && x <= rect.left + depth && y >= rect.top && y <= rect.bottom)
+      if (x >= rect.left && x <= rect.left + depth && y >= barBottom && y <= rect.bottom)
         return side;
     }
   }
@@ -192,7 +200,47 @@ export function startOwoTuckedPanels(): void {
     { capture: true },
   );
 
+  // A panel that opens by any other way comes out opened rather than tucked. Clicks and keys are
+  // what open one (toggles, shortcuts, the command palette); compare what was open around them.
+  const openSides = () =>
+    (["right", "bottom"] as const).filter((side) => {
+      const element = document.querySelector(ELEMENT[side]);
+      return element !== null && !element.matches(".grid-rows-\\[0fr\\]");
+    });
+  const revealOpened = () => {
+    if (!adaptive()) return;
+    const before = openSides();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        for (const side of openSides()) {
+          if (before.includes(side)) continue;
+          document.querySelector<HTMLElement>(ELEMENT[side])?.setAttribute("data-owo-expanded", "");
+        }
+      }),
+    );
+  };
+  document.addEventListener("click", revealOpened, { capture: true, passive: true });
+  document.addEventListener("keydown", revealOpened, { capture: true, passive: true });
+
+  // The top bar ticks as it slides out, once per reveal: not when the pointer moves between it and
+  // the window controls, nor when it comes back before the bar has tucked away.
+  let onBar = false;
+  document.addEventListener(
+    "pointerover",
+    (event) => {
+      if (!autohideBar() || !(event.target instanceof Element)) return;
+      const bar = event.target.closest(BAR) !== null;
+      if (bar === onBar) return;
+      onBar = bar;
+      const header = document.querySelector("[data-chat-header]");
+      if (bar && header !== null && getComputedStyle(header).translate !== "0px")
+        performOwoHaptic();
+    },
+    { capture: true, passive: true },
+  );
+
   document.documentElement.addEventListener("pointerleave", () => {
+    onBar = false;
     unbulge();
     dwellSide = null;
     window.clearTimeout(dwellTimer);

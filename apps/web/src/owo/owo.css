@@ -29,16 +29,15 @@
   --owo-sidebar-tint: 0%;
   /* the page is vibrant too, just less than the sidebar */
   --owo-card-tint: 74%;
-  /* the frame around the chat card (top bar, side panel, terminal): a touch brighter than the
-     page, still letting the glass through */
+  /* the chat card: a touch brighter than the page, still letting the glass through */
   --owo-frame-alpha: 82%;
   --owo-frame-solid: color-mix(in srgb, var(--background), white 55%);
-  --owo-frame-color: color-mix(in srgb, var(--owo-frame-solid) var(--owo-frame-alpha), transparent);
+  --owo-card-color: color-mix(in srgb, var(--owo-frame-solid) var(--owo-frame-alpha), transparent);
+  /* the frame around it (top bar, side panel, terminal): the page's own tint */
+  --owo-frame-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
   /* the chat card's edge on the frame: a hairline only, since a soft shadow pools in the corners */
   --owo-card-lift: 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --owo-radius: 18px;
-  /* macOS's own window corner, measured */
-  --owo-window-radius: 16px;
   /* where the page meets the sidebar */
   --owo-page-radius: var(--owo-radius);
   --owo-scrollbar-width: 12px;
@@ -47,15 +46,17 @@
   --owo-ease: var(--ease-out, cubic-bezier(0, 0, 0.2, 1));
   --owo-card-shadow: 0 0 1px rgb(0 0 0 / 0.18), 0 0 14px rgb(0 0 0 / 0.12);
   /* how far a tucked-away terminal or side panel peeks out (Settings → Labs → OwO) */
-  --owo-peek: 0.75rem;
+  --owo-peek: 0.5rem;
   /* tooltips and hover cards: a hairline edge and a soft lift, like the cards they float over */
   --owo-pop-shadow:
     0 0 0 0.5px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06), 0 8px 24px -6px rgb(0 0 0 / 0.16);
+  /* things floating a little above the card: the composer, the details card */
+  --owo-float-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px -10px rgb(0 0 0 / 0.18);
 }
 :root.dark {
   /* the window's material reads bright behind a dark page; darken the sidebar over it */
   --owo-sidebar-tint: 45%;
-  /* bright enough that the chat card's corners read against it */
+  /* bright enough that the chat card reads against the frame */
   --owo-frame-solid: color-mix(in srgb, var(--background), white 12%);
   /* a dark outline vanishes on a dark frame; a faint light one traces the card's edge */
   --owo-card-lift: 0 0 0 0.5px rgb(255 255 255 / 0.07);
@@ -63,6 +64,7 @@
   --owo-pop-shadow:
     0 0 0 0.5px rgb(255 255 255 / 0.09), 0 1px 3px rgb(0 0 0 / 0.3),
     0 10px 28px -6px rgb(0 0 0 / 0.45);
+  --owo-float-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -10px rgb(0 0 0 / 0.55);
 }
 
 /* ── Window ─────────────────────────────────────────────────────────────────────────────── */
@@ -201,11 +203,7 @@ html[data-owo-vibrancy] [data-sidebar-row^="draft:"]:not([aria-current="page"]):
   background-color: color-mix(in srgb, var(--warning) 16%, transparent) !important;
 }
 html[data-owo-vibrancy] [data-sidebar-row][aria-current="page"] {
-  background-color: color-mix(
-    in srgb,
-    var(--background) var(--owo-card-tint),
-    transparent
-  ) !important;
+  background-color: var(--owo-card-color) !important;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
 
@@ -309,7 +307,7 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header])::
   z-index: -1;
   border-radius: var(--owo-corner-tl, var(--owo-corner)) var(--owo-corner) var(--owo-corner-br)
     var(--owo-corner-bl);
-  background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
+  background-color: var(--owo-card-color);
   box-shadow:
     var(--owo-card-lift),
     0 0 0 100vmax var(--owo-frame-color);
@@ -317,12 +315,6 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header])::
 }
 html[data-owo-vibrancy] .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
   anchor-name: --owo-terminal;
-}
-/* Framed on every side, the card's corners run concentric with the window's. */
-html[data-owo-vibrancy][data-owo-autohide-panels]
-  [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]) {
-  --owo-radius: calc(var(--owo-window-radius) - var(--owo-peek));
 }
 /* Beside the side panel the card's bottom-right curves into it; above the terminal both bottom
    corners curve into it (kept through its close, so they ride the edge down). */
@@ -397,8 +389,8 @@ html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
       to bottom,
       transparent var(--owo-list-top),
       #000 var(--owo-list-top),
-      #000 calc(100% - var(--owo-composer-clear, 0px) - 3rem),
-      transparent calc(100% - var(--owo-composer-clear, 0px))
+      #000 calc(100% - var(--owo-composer-clear, 0px) - var(--owo-composer-clear-extra, 0px) - 3rem),
+      transparent calc(100% - var(--owo-composer-clear, 0px) - var(--owo-composer-clear-extra, 0px))
     ),
     linear-gradient(#000, #000);
   mask-position: top, right;
@@ -516,34 +508,53 @@ li[data-thread-item]:has(> [data-owo-subagent-group]) [data-sidebar-row] > div.z
   gap: var(--owo-branch-gap);
   margin: var(--owo-branch-gap) 0 0 0.75rem;
 }
-/* Folded under the parent until the group is hovered, focused or holds the open thread; it opens
-   after a moment so passing over the list doesn't shove the rows below. */
+/* Folded under the parent until the thread is hovered or focused; unhovered, only an open
+   sub-agent stays out. Rows open after a moment so passing over the list doesn't shove the rows
+   below. Rows space themselves with margins, so a folded one leaves no gap. */
 li[data-thread-item] > [data-owo-subagent-group] {
-  height: calc-size(auto, 0px);
+  --owo-fold-in: 220ms var(--owo-ease) 200ms;
+  gap: 0;
   margin-top: 0;
-  opacity: 0;
   /* the branch lines hang off the left */
+  overflow-x: visible;
+  overflow-y: clip;
+  overflow-clip-margin: 0.25rem;
+}
+li[data-thread-item] > [data-owo-subagent-group] > li:not([data-owo-subagent-glide]) {
+  height: auto;
+  margin-top: var(--owo-branch-gap);
   overflow-x: visible;
   overflow-y: clip;
   overflow-clip-margin: 0.25rem;
   interpolate-size: allow-keywords;
   transition:
-    height 220ms var(--owo-ease) 200ms,
-    margin-top 220ms var(--owo-ease) 200ms,
+    height var(--owo-fold-in),
+    margin-top var(--owo-fold-in),
     opacity 160ms var(--owo-ease) 200ms;
 }
-li[data-thread-item]:is(:hover, :focus-within, :has([aria-current="page"]))
-  > [data-owo-subagent-group] {
-  height: auto;
-  margin-top: var(--owo-branch-gap);
-  opacity: 1;
+li[data-thread-item]:not(:hover, :focus-within)
+  > [data-owo-subagent-group]
+  > li:not([data-owo-subagent-glide]):not(:has([aria-current="page"])) {
+  height: 0;
+  margin-top: 0;
+  opacity: 0;
+}
+li[data-thread-item]:is(:hover, :focus-within)
+  > [data-owo-subagent-group]
+  > li:not([data-owo-subagent-glide]) {
   transition-delay: 250ms;
 }
-li[data-thread-item]:is(:focus-within, :has([aria-current="page"])) > [data-owo-subagent-group] {
+li[data-thread-item]:focus-within > [data-owo-subagent-group] > li:not([data-owo-subagent-glide]) {
   transition-delay: 0s;
 }
+/* unhovered, the open one's line ends at its own curve */
+li[data-thread-item]:not(:hover, :focus-within)
+  > [data-owo-subagent-group]
+  > li:not([data-owo-subagent-glide])::after {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
-  li[data-thread-item] > [data-owo-subagent-group] {
+  li[data-thread-item] > [data-owo-subagent-group] > li {
     transition: none;
   }
 }
@@ -650,7 +661,7 @@ html[data-owo-vibrancy] [data-sidebar-parent^="shelf:"]:not([aria-current="page"
   background-color: color-mix(in srgb, var(--background) 30%, transparent);
 }
 [data-owo-subagent][aria-current="page"] {
-  background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
+  background-color: var(--owo-card-color);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
 [data-owo-subagent-title] {
@@ -782,38 +793,41 @@ html[data-owo-vibrancy] [data-user-message-bubble] {
 
 /* The composer floats a little above the card. */
 html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.05),
-    0 8px 24px -10px rgb(0 0 0 / 0.18);
+  box-shadow: var(--owo-float-shadow);
 }
 :root.dark[data-owo-vibrancy] [data-slot="composer-shell"]::before {
   /* stock's is darker than the card it floats on */
-  background-color: oklab(0.32 0 0 / 0.92);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.3),
-    0 10px 28px -10px rgb(0 0 0 / 0.55);
+  background-color: oklab(0.36 0 0 / 0.92);
+}
+/* The details card floats like the composer. */
+html[data-owo-vibrancy]:not([data-owo-flat]) [data-thread-details-card] {
+  box-shadow: var(--owo-float-shadow);
 }
 
 /* Compact message box (Settings → Labs → OwO): one row of the message with attach, mic and send
    beside it, bottom-aligned so the row grows upward as the message wraps, and everything else
-   (model, compact, the rest of the controls) in tabs joined to the box's top edge, curving into
-   it the way the sidebar curves into the chat. */
+   (model, compact, the rest of the controls) held in one strip sitting on the box's top edge,
+   curving into it the way the sidebar curves into the chat. */
+html[data-owo-compact-composer] {
+  --owo-composer-strip: 1.875rem;
+}
 html[data-owo-compact-composer] [data-slot="composer-shell"] {
-  --owo-tab-r: 0.5rem;
-  --owo-tab-glass: color-mix(
+  --owo-strip-r: 0.5rem;
+  --owo-strip-inset: 1.25rem;
+  --owo-strip-glass: color-mix(
     in oklab,
     var(--chat-composer-glass-surface) var(--glass-opacity),
     transparent
   );
 }
 :root.dark[data-owo-vibrancy][data-owo-compact-composer] [data-slot="composer-shell"] {
-  --owo-tab-glass: oklab(0.32 0 0 / 0.92);
+  --owo-strip-glass: oklab(0.36 0 0 / 0.92);
 }
-html[data-owo-compact-composer] [data-slot="composer-host"] :has(> [data-slot="composer-shell"]) {
-  /* room for the tabs */
-  padding-top: 1.875rem;
+/* room for the strip above the box */
+html[data-owo-compact-composer] :has(> [data-slot="composer-shell"]) {
+  padding-top: var(--owo-composer-strip);
 }
-/* the box's outline would cut across the joins */
+/* the box's outline would cut across the join */
 html[data-owo-compact-composer] [data-slot="composer-host"]::after {
   opacity: 0;
 }
@@ -875,7 +889,41 @@ html[data-owo-compact-composer]
   > [data-chat-composer-compact-send] {
   margin: 0;
 }
-/* the tabs: the controls at the start, compacting at the end, clear of the box's round corners */
+/* the strip, spanning the box between its round corners */
+html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface]::before,
+html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface]::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  background-color: var(--owo-strip-glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  pointer-events: none;
+}
+html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface]::before {
+  inset-inline: var(--owo-strip-inset);
+  height: var(--owo-composer-strip);
+  border-radius: 0.625rem 0.625rem 0 0;
+}
+/* the inverse corners where its ends meet the box */
+html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface]::after {
+  inset-inline: calc(var(--owo-strip-inset) - var(--owo-strip-r));
+  height: var(--owo-strip-r);
+  mask:
+    radial-gradient(
+        circle at 0 0,
+        transparent var(--owo-strip-r),
+        #000 calc(var(--owo-strip-r) + 0.5px)
+      )
+      left bottom / var(--owo-strip-r) var(--owo-strip-r) no-repeat,
+    radial-gradient(
+        circle at 100% 0,
+        transparent var(--owo-strip-r),
+        #000 calc(var(--owo-strip-r) + 0.5px)
+      )
+      right bottom / var(--owo-strip-r) var(--owo-strip-r) no-repeat;
+}
+/* what the strip holds: the controls at the start, compacting at the end */
 html[data-owo-compact-composer]
   [data-slot="composer-host"]
   [data-chat-composer-surface]
@@ -888,21 +936,17 @@ html[data-owo-compact-composer]
   position: absolute;
   bottom: 100%;
   flex: none;
-  height: 1.875rem;
+  height: var(--owo-composer-strip);
   margin: 0;
-  padding: 0.1875rem 0.25rem 0;
-  border-radius: 0.625rem 0.625rem 0 0;
-  background-color: var(--owo-tab-glass);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  padding: 0.1875rem 0 0;
   font-size: 0.8125rem;
 }
 html[data-owo-compact-composer]
   [data-slot="composer-host"]
   [data-chat-composer-surface]
   [data-chat-composer-footer-controls] {
-  left: 1.25rem;
-  max-width: calc(100% - 12rem);
+  left: calc(var(--owo-strip-inset) + 0.25rem);
+  max-width: calc(100% - 2 * var(--owo-strip-inset) - 8rem);
   justify-content: flex-start;
 }
 html[data-owo-compact-composer]
@@ -910,69 +954,8 @@ html[data-owo-compact-composer]
   [data-chat-composer-surface]
   [data-chat-composer-compact-send]
   > :first-child {
-  right: 1.25rem;
-  padding-inline: 0.5rem;
-}
-/* the inverse corners where each tab meets the box */
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-footer-controls]::before,
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-compact-send]
-  > :first-child::before,
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-footer-controls]::after,
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-compact-send]
-  > :first-child::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  width: var(--owo-tab-r);
-  height: var(--owo-tab-r);
-  background-color: var(--owo-tab-glass);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-  pointer-events: none;
-}
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-footer-controls]::before,
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-compact-send]
-  > :first-child::before {
-  right: 100%;
-  mask: radial-gradient(
-    circle at 0 0,
-    transparent var(--owo-tab-r),
-    #000 calc(var(--owo-tab-r) + 0.5px)
-  );
-}
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-footer-controls]::after,
-html[data-owo-compact-composer]
-  [data-slot="composer-host"]
-  [data-chat-composer-surface]
-  [data-chat-composer-compact-send]
-  > :first-child::after {
-  left: 100%;
-  mask: radial-gradient(
-    circle at 100% 0,
-    transparent var(--owo-tab-r),
-    #000 calc(var(--owo-tab-r) + 0.5px)
-  );
+  right: calc(var(--owo-strip-inset) + 0.25rem);
+  padding-inline: 0.25rem;
 }
 html[data-owo-compact-composer]
   [data-slot="composer-host"]
@@ -981,6 +964,13 @@ html[data-owo-compact-composer]
   button {
   height: 1.5rem;
   min-height: 0;
+}
+/* the conversation fades out above the strip too */
+html[data-owo-vibrancy][data-owo-compact-composer]
+  [data-chat-header]
+  + *
+  .messages-timeline-scroll {
+  --owo-composer-clear-extra: var(--owo-composer-strip);
 }
 
 /* The model picker grows out of its button and shrinks back into it, like Muta's menus: the menu
@@ -1344,11 +1334,11 @@ html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
     right 360ms var(--owo-bulge-spring),
     left 360ms var(--owo-bulge-spring);
 }
-/* The chat box rides the bottom bulge. */
+/* The chat box rides the bottom bulge (the shell, which paints its glass, and everything in it). */
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
   :has(> [data-chat-header])
-  [data-slot="composer-host"] {
+  [data-slot="composer-shell"] {
   transition: translate 220ms var(--owo-ease);
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
@@ -1356,7 +1346,7 @@ html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   :has(> [data-chat-header])[data-owo-strip-hover="bottom"]:not(
     :has(> .grid:not(.hidden)[data-owo-expanded] > * > [data-terminal-owner="drawer"])
   )
-  [data-slot="composer-host"] {
+  [data-slot="composer-shell"] {
   translate: 0 calc(var(--owo-peek) - var(--owo-bulge));
   transition: translate 360ms var(--owo-bulge-spring);
 }
@@ -1380,34 +1370,39 @@ html[data-owo-autohide-panels][data-owo-open-on-click]
   }
 }
 
-/* The window's panel toggles stay over the bar's right end even with the side panel tucked, so the
-   bar's own buttons sit just left of them instead of under them. */
+/* The window's panel toggles (shown while the side panel is open) stay over the bar's right end
+   even with the panel tucked, so the bar's own buttons sit just left of them instead of under them,
+   a button's gap apart. With the panel closed the toggles join the bar's buttons. */
 html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has([data-workspace-titlebar-controls]:not([data-chat-header] *))
   [data-chat-header]
   [data-workspace-titlebar-controls] {
-  --owo-window-controls-w: 3.5rem;
+  /* two 26px toggles, or three with maximize */
+  --owo-window-controls-w: 56px;
   right: calc(
-    var(--workspace-controls-right) + 1px + var(--owo-window-controls-w) + 0.375rem -
-      var(--owo-peek)
+    var(--workspace-controls-right) + 1px + var(--owo-window-controls-w) + 4px - var(--owo-peek)
   );
 }
-html[data-owo-vibrancy][data-owo-autohide-panels]:has(
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has(
     [data-workspace-titlebar-controls]:not([data-chat-header] *) > span[aria-hidden="false"]
   )
   [data-chat-header]
   [data-workspace-titlebar-controls] {
-  --owo-window-controls-w: 5.375rem;
+  --owo-window-controls-w: 86px;
 }
 
 /* The window's panel toggles (top right) and the sidebar toggle (top left) live in the bar: they
-   come and go with it, and keep it out while the pointer is on them. */
+   slide in and out with it, and keep it out while the pointer is on them. */
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]
   [data-workspace-titlebar-controls]:not([data-chat-header] *),
 html[data-owo-vibrancy][data-owo-autohide-header]:has([data-chat-header]) [data-sidebar-control] {
   transition:
+    translate 220ms var(--owo-ease) 300ms,
     opacity 160ms var(--owo-ease) 300ms,
-    visibility 0s linear 460ms;
+    visibility 0s linear 520ms,
+    left var(--panel-animation-duration) var(--owo-ease);
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]:not(
@@ -1418,18 +1413,21 @@ html[data-owo-vibrancy][data-owo-autohide-header]:has([data-chat-header]):not(
     :has([data-chat-header]:hover, [data-sidebar-control]:hover)
   )
   [data-sidebar-control] {
+  translate: 0 calc(-100% + var(--owo-peek));
   opacity: 0;
   visibility: hidden;
 }
-/* (they show at once; only going away waits) */
+/* (they come in at once, with the bar; only going away waits) */
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]:has([data-chat-header]:hover)
   [data-workspace-titlebar-controls]:not([data-chat-header] *),
 html[data-owo-vibrancy][data-owo-autohide-header]:has([data-chat-header]:hover)
   [data-sidebar-control] {
   transition:
+    translate 220ms var(--owo-ease),
     opacity 160ms var(--owo-ease),
-    visibility 0s;
+    visibility 0s,
+    left var(--panel-animation-duration) var(--owo-ease);
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]:has(

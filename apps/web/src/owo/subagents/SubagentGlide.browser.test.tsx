@@ -21,7 +21,8 @@ function Group(props: { readonly target: string }) {
         </div>
         <ul data-owo-subagent-group="">
           {["a", "b"].map((id) => (
-            <li key={id}>
+            // Held open: unhovered, owo.css folds rows that aren't current.
+            <li key={id} style={{ height: "auto", opacity: 1, transition: "none" }}>
               <button
                 type="button"
                 data-owo-subagent=""

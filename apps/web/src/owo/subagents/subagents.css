@@ -53,7 +53,7 @@
     inset-inline-end: anchor(end);
     transform-origin: 0 0;
     border-radius: var(--owo-row-radius);
-    background-color: color-mix(in srgb, var(--background) var(--owo-card-tint), transparent);
+    background-color: var(--owo-card-color);
     box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
     pointer-events: none;
   }
