@@ -29,6 +29,8 @@ const SETTLE_MS = 220;
 const SLIDE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 /** How far into a swipe (of the way to the switch point) the next space is brought in beside. */
 const PEEK_AT = 0.06;
+/** After a swipe ends, wheel input is its coast until it pauses this long. */
+const COAST_GAP_MS = 120;
 
 /** The project scope button beside search (Sidebar.tsx marks it). */
 const spaceIcon = () => document.querySelector<HTMLElement>("[data-owo-space-icon]");
@@ -130,8 +132,9 @@ export function OwoSpaces(props: {
     let shift = 0;
     // A slide still finishing; swipes wait for it rather than start from a space it's leaving.
     let settling = false;
-    // With touch signals, a swipe ends when the fingers lift; the coast after it is not a new one.
-    let awaitingTouch = false;
+    // The coast after a swipe ends is not a new swipe: input is ignored until it pauses.
+    let inCoast = false;
+    let lastWheelAt = Number.NEGATIVE_INFINITY;
     const root = document.documentElement;
     const viewport = () =>
       listRef.current?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? null;
@@ -228,7 +231,7 @@ export function OwoSpaces(props: {
       const wasActive = gesture.isActive();
       const direction = coasting ? gesture.release() : gesture.end();
       if (!wasActive) return;
-      if (bridge !== undefined) awaitingTouch = true;
+      inCoast = true;
       holdTooltips(SLIDE_MS);
       if (direction === null) {
         // Short of the switch point: back to the space it started in.
@@ -264,7 +267,12 @@ export function OwoSpaces(props: {
     const onWheel = (event: WheelEvent) => {
       // Mid-swipe the pointer can be over the space the list moved out of, so the whole scroll
       // area counts, not just the list.
-      if (!inArea(event.target) || settling || awaitingTouch) return;
+      if (!inArea(event.target)) return;
+      const gap = event.timeStamp - lastWheelAt;
+      lastWheelAt = event.timeStamp;
+      if (inCoast && gap < COAST_GAP_MS) return;
+      inCoast = false;
+      if (settling) return;
       const frame = gesture.wheel(
         event.deltaX,
         event.deltaY,
@@ -291,10 +299,7 @@ export function OwoSpaces(props: {
     const surface =
       listRef.current?.closest<HTMLElement>('[data-slot="sidebar-inner"]') ?? document;
     surface.addEventListener("wheel", onWheel as EventListener, { passive: false });
-    const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => {
-      awaitingTouch = false;
-      gesture.begin();
-    });
+    const unsubscribeBegin = bridge?.onTrackpadScrollBegin(() => gesture.begin());
     const unsubscribeEnd = bridge?.onTrackpadScrollEnd(() => endGesture());
     return () => {
       surface.removeEventListener("wheel", onWheel as EventListener);
