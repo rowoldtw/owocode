@@ -24,6 +24,18 @@
   inherits: true;
   initial-value: 0px;
 }
+/* Only the message list reads these. Not inherited, so a change (the bar sliding, the composer
+   growing) restyles the list alone and not every message in it. */
+@property --owo-list-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --owo-composer-clear {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 
 :root {
   --owo-sidebar-tint: 0%;
@@ -40,7 +52,6 @@
   --owo-radius: 18px;
   /* where the page meets the sidebar */
   --owo-page-radius: var(--owo-radius);
-  --owo-scrollbar-width: 12px;
   --owo-toggle-inset: 0.75rem;
   --owo-row-radius: 0.625rem;
   --owo-ease: var(--ease-out, cubic-bezier(0, 0, 0.2, 1));
@@ -277,6 +288,8 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] .bg-background:not(.absolute
    strips. The column never scrolls: it only overflowed for a moment while the terminal slid,
    flashing a scrollbar that shifted everything. */
 /* (The attribute is doubled to outrank the rule above that clears inner page backgrounds.) */
+/* The column is always named by its attribute as well as by the header it holds (an embedded chat
+   has the attribute and no header): a bare :has() is tried against every element in the app. */
 html[data-owo-vibrancy]
   [data-slot="sidebar-inset"]
   [data-workspace-area="panel"][data-workspace-area] {
@@ -286,7 +299,7 @@ html[data-owo-vibrancy]
 html[data-owo-vibrancy] [data-slot="sidebar-inset"]:has([data-chat-header]) {
   background-color: transparent !important;
 }
-html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
+html[data-owo-vibrancy] [data-slot="sidebar-inset"] [data-chat-column]:has(> [data-chat-header]) {
   --owo-bar-h: var(--workspace-topbar-height);
   --owo-corner: var(--owo-radius);
   --owo-corner-br: 0px;
@@ -299,14 +312,15 @@ html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
   overflow-y: hidden;
   anchor-scope: --owo-terminal;
 }
-html[data-owo-vibrancy] [data-slot="sidebar-inset"] :has(> [data-chat-header])::before {
+html[data-owo-vibrancy]
+  [data-slot="sidebar-inset"]
+  [data-chat-column]:has(> [data-chat-header])::before {
   content: "";
   position: absolute;
   inset: var(--owo-bar-h) var(--owo-inset-r) auto var(--owo-inset-l);
   bottom: anchor(--owo-terminal top, var(--owo-inset-b));
   z-index: -1;
-  border-radius: var(--owo-corner-tl, var(--owo-corner)) var(--owo-corner) var(--owo-corner-br)
-    var(--owo-corner-bl);
+  border-radius: var(--owo-corner) var(--owo-corner) var(--owo-corner-br) var(--owo-corner-bl);
   background-color: var(--owo-card-color);
   box-shadow:
     var(--owo-card-lift),
@@ -320,12 +334,14 @@ html[data-owo-vibrancy] .grid:not(.hidden):has(> * > [data-terminal-owner="drawe
    corners curve into it (kept through its close, so they ride the edge down). */
 html[data-owo-vibrancy]
   [data-slot="sidebar-inset"]:has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
-  :has(> [data-chat-header]) {
+  [data-chat-column]:has(> [data-chat-header]) {
   --owo-corner-br: var(--owo-radius);
 }
 html[data-owo-vibrancy]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]):has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"]) {
+  [data-chat-column]:has(> [data-chat-header]):has(
+    > .grid:not(.hidden) > * > [data-terminal-owner="drawer"]
+  ) {
   --owo-corner-br: var(--owo-radius);
   --owo-corner-bl: var(--owo-radius);
 }
@@ -383,7 +399,6 @@ html[data-owo-vibrancy] [data-chat-header] + * :has(> .messages-timeline-scroll)
    the list also fades out just above the composer, so no message passes behind it. */
 html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
   --owo-list-top: var(--workspace-topbar-height);
-  --owo-list-fade: var(--workspace-titlebar-scroll-fade-height);
   mask-image:
     linear-gradient(
       to bottom,
@@ -398,9 +413,6 @@ html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
   mask-size:
     100% 100%,
     var(--app-scrollbar-width) 100%;
-}
-html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
-  padding-top: calc(var(--workspace-topbar-height) + 0.75rem);
 }
 /* The scrollbar runs between the curves: below the bar at the top, and short of the card's
    bottom corners, so the thumb never pokes into one. */
@@ -426,18 +438,28 @@ html[data-owo-vibrancy][data-owo-autohide-header] [data-chat-header]:hover {
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]) {
+  [data-chat-column]:has(> [data-chat-header]) {
   --owo-bar-h: var(--owo-peek);
   transition: --owo-bar-h 220ms var(--owo-ease) 300ms;
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]:hover) {
+  [data-chat-column]:has(> [data-chat-header]:hover) {
   --owo-bar-h: var(--workspace-topbar-height);
   transition-delay: 0s;
 }
 html[data-owo-vibrancy][data-owo-autohide-header] [data-chat-header] + * .messages-timeline-scroll {
   --owo-list-top: var(--owo-bar-h);
+}
+/* --owo-bar-h is inherited (the list and the details card read it from the column) and changes
+   every frame of the slide, which would restyle the whole column each frame. Nothing in these
+   reads it, so it stops here. */
+html[data-owo-vibrancy] [data-chat-header],
+html[data-owo-vibrancy] .messages-timeline-scroll > *,
+html[data-owo-vibrancy] [data-chat-composer-overlay],
+html[data-owo-vibrancy] [data-thread-details-panel="inline"] > *,
+html[data-owo-vibrancy] [data-thread-terminal-drawer] {
+  --owo-bar-h: initial;
 }
 
 html[data-owo-vibrancy] [data-chat-header] + * .messages-timeline-scroll {
@@ -1039,10 +1061,11 @@ html[data-owo-vibrancy][data-owo-compact-composer]
 
 /* Scrollbars show only while their scroller moves (owo/quietScrollbars.ts) or under the pointer,
    fading out after. Scrollbar parts can't transition, so they read an animated, registered alpha
-   from their scroller instead. */
+   from their scroller instead. Not inherited (the thumb asks for it), or each frame of the fade
+   would restyle everything inside the scroller. */
 @property --owo-thumb-alpha {
   syntax: "<number>";
-  inherits: true;
+  inherits: false;
   initial-value: 0;
 }
 @keyframes owo-thumb-out {
@@ -1060,6 +1083,7 @@ html[data-owo-vibrancy][data-owo-compact-composer]
   animation: owo-thumb-out 320ms var(--owo-ease) forwards;
 }
 :not(iframe)::-webkit-scrollbar-thumb {
+  --owo-thumb-alpha: inherit;
   background: color-mix(
     in srgb,
     var(--app-scrollbar-thumb) calc(var(--owo-thumb-alpha) * 100%),
@@ -1243,30 +1267,27 @@ html[data-owo-autohide-panels] [data-owo-bots-rail][data-owo-expanded] > * {
   transition-delay: 0s;
 }
 /* The strips have to see the pointer, and the window's drag regions swallow it on macOS. */
+/* (spelled out, not :is(panel, rail) *, which walks the ancestors of every element in the app) */
 html[data-owo-autohide-panels]
-  :is(
-    [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"],
-    [data-owo-bots-rail]
-  ),
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"],
 html[data-owo-autohide-panels]
-  :is(
-    [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"],
-    [data-owo-bots-rail]
-  )
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]
   *,
+html[data-owo-autohide-panels] [data-owo-bots-rail],
+html[data-owo-autohide-panels] [data-owo-bots-rail] *,
 html[data-owo-autohide-header] [data-chat-header],
 html[data-owo-autohide-header] [data-chat-header] * {
   -webkit-app-region: no-drag !important;
 }
 /* Beside the bots rail the card's bottom-left curves into it, as beside the side panel. */
-html[data-owo-vibrancy] [data-owo-bots-rail] + :has(> [data-chat-header]) {
+html[data-owo-vibrancy] [data-owo-bots-rail] + [data-chat-column]:has(> [data-chat-header]) {
   --owo-corner-bl: var(--owo-radius);
 }
 
 /* With no bots rail on the left, the frame shows there too, so it wraps the card evenly. */
 html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]):not([data-owo-bots-rail] + *) {
+  [data-chat-column]:has(> [data-chat-header]):not([data-owo-bots-rail] + *) {
   --owo-inset-l: var(--owo-peek);
   --owo-corner-bl: var(--owo-radius);
   padding-left: var(--owo-peek);
@@ -1276,7 +1297,9 @@ html[data-owo-vibrancy][data-owo-autohide-panels]
    frame itself. */
 html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
-  :has(> [data-chat-header]):not(:has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])) {
+  [data-chat-column]:has(> [data-chat-header]):not(
+    :has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])
+  ) {
   --owo-inset-b: var(--owo-peek);
   --owo-corner-br: var(--owo-radius);
   --owo-corner-bl: var(--owo-radius);
@@ -1286,7 +1309,7 @@ html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-slot="sidebar-inset"]:has([data-right-panel-toggle]:not(:disabled)):not(
     :has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
   )
-  :has(> [data-chat-header]) {
+  [data-chat-column]:has(> [data-chat-header]) {
   --owo-inset-r: var(--owo-peek);
   --owo-corner-br: var(--owo-radius);
   padding-right: var(--owo-peek);
@@ -1307,14 +1330,16 @@ html[data-owo-autohide-panels][data-owo-open-on-click] {
 }
 html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]):has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"]) {
+  [data-chat-column]:has(> [data-chat-header]):has(
+    > .grid:not(.hidden) > * > [data-terminal-owner="drawer"]
+  ) {
   --owo-inset-b: var(--owo-peek);
 }
 /* While the terminal is tucked its top is a strip's height up anyway; a plain length lets the
    bulge spring (anchor() doesn't animate). */
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]):not(
+  [data-chat-column]:has(> [data-chat-header]):not(
     :has(> .grid:not(.hidden)[data-owo-expanded] > * > [data-terminal-owner="drawer"])
   )::before {
   bottom: var(--owo-inset-b);
@@ -1325,7 +1350,7 @@ html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover="bottom"]:not(
+  [data-chat-column]:has(> [data-chat-header])[data-owo-strip-hover="bottom"]:not(
     :has(> .grid:not(.hidden)[data-owo-expanded] > * > [data-terminal-owner="drawer"])
   )::before {
   bottom: calc(var(--owo-inset-b) + var(--owo-bulge) - var(--owo-peek));
@@ -1337,13 +1362,13 @@ html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
 /* The chat box rides the bottom bulge (the shell, which paints its glass, and everything in it). */
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])
+  [data-chat-column]:has(> [data-chat-header])
   [data-slot="composer-shell"] {
   transition: translate 220ms var(--owo-ease);
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover="bottom"]:not(
+  [data-chat-column]:has(> [data-chat-header])[data-owo-strip-hover="bottom"]:not(
     :has(> .grid:not(.hidden)[data-owo-expanded] > * > [data-terminal-owner="drawer"])
   )
   [data-slot="composer-shell"] {
@@ -1352,12 +1377,12 @@ html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover="right"]::before {
+  [data-chat-column]:has(> [data-chat-header])[data-owo-strip-hover="right"]::before {
   right: calc(var(--owo-inset-r) + var(--owo-bulge) - var(--owo-peek));
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover="left"]::before {
+  [data-chat-column]:has(> [data-chat-header])[data-owo-strip-hover="left"]::before {
   left: calc(var(--owo-inset-l) + var(--owo-bulge) - var(--owo-peek));
 }
 html[data-owo-autohide-panels][data-owo-open-on-click]
@@ -1459,7 +1484,7 @@ html[data-owo-vibrancy][data-owo-autohide-header]
     [data-workspace-titlebar-controls]:hover,
     [data-sidebar-control]:hover
   )
-  :has(> [data-chat-header]) {
+  [data-chat-column]:has(> [data-chat-header]) {
   --owo-bar-h: var(--workspace-topbar-height);
   transition-delay: 0s;
 }
@@ -1484,11 +1509,15 @@ html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::after {
   display: none;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"],
-html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
+html[data-owo-vibrancy][data-owo-flat]
+  [data-slot="sidebar-inset"]
+  [data-chat-column]:has(> [data-chat-header]) {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] :has(> [data-chat-header]) {
+html[data-owo-vibrancy][data-owo-flat]
+  [data-slot="sidebar-inset"]
+  [data-chat-column]:has(> [data-chat-header]) {
   --owo-radius: 0px;
 }
 html[data-owo-vibrancy][data-owo-flat] [data-slot="sidebar-inset"] [data-workspace-area="panel"] {
