@@ -416,11 +416,11 @@ html[data-owo-vibrancy][data-owo-autohide-header] [data-chat-header] {
   translate: 0 calc(-100% + var(--owo-peek));
   opacity: 0;
   transition:
-    translate 220ms var(--owo-ease) 400ms,
-    opacity 160ms var(--owo-ease) 400ms;
+    translate 220ms var(--owo-ease) var(--owo-tuck-delay, 300ms),
+    opacity 160ms var(--owo-ease) var(--owo-tuck-delay, 300ms);
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
-  [data-chat-header]:is(:hover, :focus-within, [data-owo-expanded]) {
+  [data-chat-header]:is(:hover, [data-owo-expanded]) {
   translate: 0 0;
   opacity: 1;
   transition-delay: 0s;
@@ -429,11 +429,11 @@ html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]
   :has(> [data-chat-header]) {
   --owo-bar-h: var(--owo-peek);
-  transition: --owo-bar-h 220ms var(--owo-ease) 400ms;
+  transition: --owo-bar-h 220ms var(--owo-ease) var(--owo-tuck-delay, 300ms);
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]:is(:hover, :focus-within, [data-owo-expanded])) {
+  :has(> [data-chat-header]:is(:hover, [data-owo-expanded])) {
   --owo-bar-h: var(--workspace-topbar-height);
   transition-delay: 0s;
 }
@@ -690,8 +690,7 @@ html:not([data-owo-resizing]) [data-panel-animations="true"] [data-chat-canvas] 
 }
 /* Rows skip drawing while off screen (content-visibility); mid-swipe they're only off to the side,
    so they draw, or the incoming space would arrive blank. */
-[data-sidebar="content"][data-owo-space-enter] li,
-[data-owo-space-ghost] li {
+[data-owo-space-show] {
   content-visibility: visible !important;
 }
 html[data-owo-space-swiping] [data-slot="tooltip-positioner"] {
@@ -745,29 +744,38 @@ html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
     0 10px 28px -10px rgb(0 0 0 / 0.55);
 }
 
-/* Compact message box (Settings → Labs → OwO): one row of the message, then attach, the model
-   (as just its icon), mic and send, bottom-aligned so the row grows upward as the message wraps.
-   Narrow composers keep stock's two rows. */
+/* Compact message box (Settings → Labs → OwO): one row of the message with attach, mic and send
+   beside it, bottom-aligned so the row grows upward as the message wraps, and a tray joined to its
+   top for everything else (model, compact, the rest of the controls). Narrow composers keep
+   stock's two rows. */
 @container composer-surface (min-width: 560px) {
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    form
-    > .relative
-    > .group
-    > .rounded-2xl {
+  html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    /* the message, then up to five buttons beside it; empty tracks take no room */
+    grid-template-columns: minmax(0, 1fr) repeat(5, auto);
+    grid-template-rows: auto auto;
     align-items: end;
+    padding-inline-end: 0.25rem;
+  }
+  /* the tray's band, behind its controls */
+  html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface]::before {
+    content: "";
+    grid-row: 1;
+    grid-column: 1 / -1;
+    align-self: stretch;
+    margin-inline-end: -0.25rem;
+    border-radius: inherit;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    background: color-mix(in srgb, var(--foreground) 3.5%, transparent);
+    box-shadow: inset 0 -1px color-mix(in srgb, var(--foreground) 7%, transparent);
   }
   html[data-owo-compact-composer]
     [data-slot="composer-host"]
-    form
-    > .relative
-    > .group
-    > .rounded-2xl
-    > :first-child {
+    [data-chat-composer-surface]
+    > [data-chat-composer-body] {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
     padding: 0.75rem 0.25rem 0.625rem 1rem;
   }
   html[data-owo-compact-composer] [data-slot="composer-host"] .composer-tiptap {
@@ -775,53 +783,72 @@ html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
   }
   html[data-owo-compact-composer]
     [data-slot="composer-host"]
-    form
-    > .relative
-    > .group
-    > .rounded-2xl
-    > :last-child {
-    display: contents;
-  }
+    [data-chat-composer-surface]
+    > [data-chat-composer-footer],
   html[data-owo-compact-composer]
     [data-slot="composer-host"]
-    form
-    > .relative
-    > .group
-    > .rounded-2xl
-    > :last-child
-    > :first-child {
-    grid-column: 2;
-    grid-row: 1;
+    [data-chat-composer-surface]
+    [data-chat-composer-actions="right"],
+  html[data-owo-compact-composer]
+    [data-slot="composer-host"]
+    [data-chat-composer-surface]
+    [data-chat-composer-compact-send] {
+    display: contents;
+  }
+  /* beside the message: attach, mic, send and stop */
+  html[data-owo-compact-composer]
+    [data-slot="composer-host"]
+    [data-chat-composer-surface]
+    > [data-chat-composer-footer]
+    > *,
+  html[data-owo-compact-composer]
+    [data-slot="composer-host"]
+    [data-chat-composer-surface]
+    [data-chat-composer-actions="right"]
+    > *,
+  html[data-owo-compact-composer]
+    [data-slot="composer-host"]
+    [data-chat-composer-surface]
+    [data-chat-composer-compact-send]
+    > * {
+    grid-row: 2;
     margin: 0 0.25rem 0.4375rem 0;
   }
   html[data-owo-compact-composer]
     [data-slot="composer-host"]
-    form
-    > .relative
-    > .group
-    > .rounded-2xl
-    > :last-child
-    > :last-child {
-    grid-column: 3;
+    [data-chat-composer-surface]
+    [data-chat-composer-actions="right"]
+    > [data-chat-composer-compact-send] {
+    margin: 0;
+  }
+  /* the tray: the controls from its start, compacting at its end */
+  html[data-owo-compact-composer]
+    [data-slot="composer-host"]
+    [data-chat-composer-surface]
+    [data-chat-composer-footer-controls] {
+    grid-column: 1 / -1;
     grid-row: 1;
-    flex: none;
-    padding: 0 0.5rem 0.375rem 0;
+    align-self: center;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0.25rem 0.375rem;
   }
   html[data-owo-compact-composer]
     [data-slot="composer-host"]
-    [data-chat-provider-model-picker]
-    :is([data-chat-provider-model-picker-label], [data-chat-provider-model-picker-label] ~ *) {
-    display: none;
-  }
-  html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-provider-model-picker] {
-    max-width: none;
-    justify-content: center;
+    [data-chat-composer-surface]
+    [data-chat-composer-footer-controls]:has(+ [data-chat-composer-compact-send]) {
+    padding-inline-end: 10rem;
   }
   html[data-owo-compact-composer]
     [data-slot="composer-host"]
-    [data-chat-provider-model-picker]
-    > span {
-    flex: none;
+    [data-chat-composer-surface]
+    [data-chat-composer-compact-send]
+    > :first-child {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: center;
+    justify-self: end;
+    margin: 0 0.125rem 0 0;
   }
 }
 
@@ -994,18 +1021,22 @@ html[data-owo-vibrancy] [data-thread-terminal-drawer] .bg-\(--terminal-backgroun
   display: none;
 }
 
-/* Adaptive (Settings → Labs → OwO): the terminal and side panel look and sit where they do in the
-   regular layout, but tuck down to a strip of the frame along the card's edge while the pointer
-   isn't on them. Hovering the strip (or focus inside) opens the panel in place, the chat making
-   room for it as when it's toggled; it tucks away again a moment after the pointer leaves.
-   Maximized and non-inline panels are left alone. */
+/* Adaptive (Settings → Labs → OwO): the side panel, terminal and bots rail sit where they do in
+   the regular layout, but tuck down to a strip of the frame along the card's edge until opened:
+   by hovering the strip, or with open on click by clicking it (hovering then only bulges it, by
+   pulling the card's edge in, so nothing reflows). Opened, the chat makes room as when a panel is
+   toggled; a moment after the pointer leaves it tucks away again, the same way every time.
+   owo/tuckedPanels.ts tracks the strips. Maximized and non-inline panels are left alone, and a
+   panel being closed runs stock's own close. */
 html[data-owo-autohide-panels]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] {
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
+    [data-workspace-unavailable]
+  ) {
   width: var(--owo-peek) !important;
   overflow: clip;
   border-left-color: transparent !important;
   /* Important: after a resize the panel holds an inline 0ms duration until its next toggle. */
-  transition: width 220ms var(--owo-ease) 400ms !important;
+  transition: width 220ms var(--owo-ease) var(--owo-tuck-delay) !important;
 }
 /* Dragging its edge resizes it directly. */
 html[data-owo-autohide-panels]
@@ -1014,62 +1045,104 @@ html[data-owo-autohide-panels]
   ) {
   transition: none !important;
 }
-/* Its contents keep their full width while it's narrow, so opening doesn't reflow them. */
+/* Contents keep their full size while tucked, so opening doesn't reflow them. */
 html[data-owo-autohide-panels]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
+    [data-workspace-unavailable]
+  )
   > :last-child {
   min-width: var(--resizable-width);
-}
-html[data-owo-autohide-panels]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:is(
-    :hover,
-    :focus-within,
-    [data-owo-expanded]
-  ) {
-  width: var(--resizable-width) !important;
-  transition-delay: 0s !important;
 }
 html[data-owo-autohide-panels] .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) {
   height: var(--owo-peek);
   overflow: clip;
   interpolate-size: allow-keywords;
-  transition: height 220ms var(--owo-ease) 400ms;
+  transition: height 220ms var(--owo-ease) var(--owo-tuck-delay);
+}
+html[data-owo-autohide-panels] [data-owo-bots-rail] {
+  width: var(--owo-peek);
+  overflow: clip;
+  transition: width 220ms var(--owo-ease) var(--owo-tuck-delay);
+}
+html[data-owo-autohide-panels] [data-owo-bots-rail] > * {
+  min-width: 3.25rem;
 }
 html[data-owo-autohide-panels]
-  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):is(
-    :hover,
-    :focus-within,
-    [data-owo-expanded]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
+    [data-workspace-unavailable]
+  )
+  > *,
+html[data-owo-autohide-panels] .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) > *,
+html[data-owo-autohide-panels] [data-owo-bots-rail] > * {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--owo-ease) var(--owo-tuck-delay);
+}
+/* Open: hovered (unless open on click), or opened (data-owo-expanded). */
+html[data-owo-autohide-panels]:not([data-owo-open-on-click])
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
+    [data-workspace-unavailable]
+  ):hover,
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"][data-owo-expanded]:not(
+    [data-workspace-unavailable]
   ) {
+  width: var(--resizable-width) !important;
+  transition-delay: 0s !important;
+}
+html[data-owo-autohide-panels]:not([data-owo-open-on-click])
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):hover,
+html[data-owo-autohide-panels]
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"])[data-owo-expanded] {
   height: auto;
   transition-delay: 0s;
 }
-html[data-owo-autohide-panels]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]
-  > *,
-html[data-owo-autohide-panels] .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]) > * {
-  opacity: 0;
-  transition: opacity 160ms var(--owo-ease) 400ms;
-}
-html[data-owo-autohide-panels]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:is(
-    :hover,
-    :focus-within,
-    [data-owo-expanded]
-  )
-  > *,
-html[data-owo-autohide-panels]
-  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):is(
-    :hover,
-    :focus-within,
-    [data-owo-expanded]
-  )
-  > * {
-  opacity: 1;
+html[data-owo-autohide-panels]:not([data-owo-open-on-click]) [data-owo-bots-rail]:hover,
+html[data-owo-autohide-panels] [data-owo-bots-rail][data-owo-expanded] {
+  width: 3.25rem;
   transition-delay: 0s;
 }
+html[data-owo-autohide-panels]:not([data-owo-open-on-click])
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:hover
+  > *,
+html[data-owo-autohide-panels]
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"][data-owo-expanded]
+  > *,
+html[data-owo-autohide-panels]:not([data-owo-open-on-click])
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):hover
+  > *,
+html[data-owo-autohide-panels]
+  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"])[data-owo-expanded]
+  > *,
+html[data-owo-autohide-panels]:not([data-owo-open-on-click]) [data-owo-bots-rail]:hover > *,
+html[data-owo-autohide-panels] [data-owo-bots-rail][data-owo-expanded] > * {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+/* The strips have to see the pointer, and the window's drag regions swallow it on macOS. */
+html[data-owo-autohide-panels]
+  :is(
+    [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"],
+    [data-owo-bots-rail]
+  ),
+html[data-owo-autohide-panels]
+  :is(
+    [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"],
+    [data-owo-bots-rail]
+  )
+  *,
+html[data-owo-autohide-header] [data-chat-header],
+html[data-owo-autohide-header] [data-chat-header] * {
+  -webkit-app-region: no-drag !important;
+}
+/* Beside the bots rail the card's bottom-left curves into it, as beside the side panel. */
+html[data-owo-vibrancy] [data-owo-bots-rail] + :has(> [data-chat-header]) {
+  --owo-corner-bl: var(--owo-radius);
+}
+
 /* Closed, the terminal and side panel aren't on the page at all, so the card keeps their strip of
-   frame itself; resting on it, or clicking it with open on click, opens them (owo/tuckedPanels.ts). */
+   frame itself. */
 html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
   :has(> [data-chat-header]):not(:has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])) {
@@ -1087,50 +1160,67 @@ html[data-owo-vibrancy][data-owo-autohide-panels]
   --owo-corner-br: var(--owo-radius);
   padding-right: var(--owo-peek);
 }
-/* Open on click: the closed strip under the pointer bulges like the others (tuckedPanels.ts marks it). */
+
+/* Open on click: hovering a strip bulges it (the card's edge springs in; tuckedPanels.ts marks
+   the side) with a light tick; a click opens it. */
+html[data-owo-open-on-click] {
+  --owo-bulge: 1.5rem;
+  --owo-bulge-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html[data-owo-autohide-panels] {
+  --owo-tuck-delay: 300ms;
+}
+/* Open on click waits out its own grace period before tucking (tuckedPanels.ts). */
+html[data-owo-autohide-panels][data-owo-open-on-click] {
+  --owo-tuck-delay: 0ms;
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]
+  :has(> [data-chat-header]):has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"]) {
+  --owo-inset-b: var(--owo-peek);
+}
+/* While the terminal is tucked its top is a strip's height up anyway; a plain length lets the
+   bulge spring (anchor() doesn't animate). */
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
-  [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
+  [data-slot="sidebar-inset"]
   :has(> [data-chat-header]):not(
-    :has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])
+    :has(> .grid:not(.hidden)[data-owo-expanded] > * > [data-terminal-owner="drawer"])
   )::before {
   bottom: var(--owo-inset-b);
-}
-html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
-  [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
-  :has(> [data-chat-header]):not(
-    :has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])
-  )::before,
-html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
-  [data-slot="sidebar-inset"]:has([data-right-panel-toggle]:not(:disabled)):not(
-    :has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
-  )
-  :has(> [data-chat-header])::before {
   transition:
     bottom 360ms var(--owo-bulge-spring),
-    right 360ms var(--owo-bulge-spring);
-}
-html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
-  [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
-  :has(> [data-chat-header])[data-owo-strip-hover="terminal"]:not(
-    :has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])
-  )::before {
-  bottom: var(--owo-bulge);
-}
-html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
-  [data-slot="sidebar-inset"]:has([data-right-panel-toggle]:not(:disabled)):not(
-    :has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
-  )
-  :has(> [data-chat-header])[data-owo-strip-hover="panel"]::before {
-  right: var(--owo-bulge);
+    right 360ms var(--owo-bulge-spring),
+    left 360ms var(--owo-bulge-spring);
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover] {
+  :has(> [data-chat-header])[data-owo-strip-hover="bottom"]::before {
+  bottom: calc(var(--owo-inset-b) + var(--owo-bulge) - var(--owo-peek));
+}
+html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
+  [data-slot="sidebar-inset"]
+  :has(> [data-chat-header])[data-owo-strip-hover="right"]::before {
+  right: calc(var(--owo-inset-r) + var(--owo-bulge) - var(--owo-peek));
+}
+html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
+  [data-slot="sidebar-inset"]
+  :has(> [data-chat-header])[data-owo-strip-hover="left"]::before {
+  left: calc(var(--owo-inset-l) + var(--owo-bulge) - var(--owo-peek));
+}
+html[data-owo-autohide-panels][data-owo-open-on-click]
+  [data-slot="sidebar-inset"]:has([data-owo-strip-hover]) {
   cursor: pointer;
 }
-/* The tucked bar too: hovering its strip only bulges it; a click brings the bar in. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-owo-open-on-click] {
+    --owo-bulge-spring: var(--owo-ease);
+  }
+}
+
+/* The tucked bar: hovering its strip brings it in, or with open on click only bulges it and a
+   click brings it in. */
 html[data-owo-vibrancy][data-owo-autohide-header][data-owo-open-on-click]
-  [data-chat-header]:hover:not([data-owo-expanded], :focus-within) {
+  [data-chat-header]:hover:not([data-owo-expanded]) {
   translate: 0 calc(-100% + var(--owo-bulge));
   opacity: 0;
   cursor: pointer;
@@ -1140,174 +1230,75 @@ html[data-owo-vibrancy][data-owo-autohide-header][data-owo-open-on-click]
 }
 html[data-owo-vibrancy][data-owo-autohide-header][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header]:hover:not([data-owo-expanded], :focus-within)) {
+  :has(> [data-chat-header]:hover:not([data-owo-expanded])) {
   --owo-bar-h: var(--owo-bulge);
   transition: --owo-bar-h 360ms var(--owo-bulge-spring);
 }
 html[data-owo-vibrancy][data-owo-autohide-header][data-owo-open-on-click]
-  [data-chat-header]:not([data-owo-expanded], :focus-within)
+  [data-chat-header]:not([data-owo-expanded])
   > * {
   pointer-events: none;
 }
 
-/* The window's panel toggles (top right) float over the chat and the panel's tabs; in Adaptive
-   they come and go with the tucked bar, and keep it out while the pointer is on them. */
+/* The window's panel toggles (top right) and the sidebar toggle (top left) live in the bar: they
+   come and go with it, and keep it out while the pointer is on them. */
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]
-  [data-workspace-titlebar-controls]:not([data-chat-header] *) {
+  [data-workspace-titlebar-controls]:not([data-chat-header] *),
+html[data-owo-vibrancy][data-owo-autohide-header]:has([data-chat-header]) [data-sidebar-control] {
   transition:
-    opacity 160ms var(--owo-ease) 400ms,
-    visibility 0s linear 560ms;
+    opacity 160ms var(--owo-ease) 300ms,
+    visibility 0s linear 460ms;
 }
-html[data-owo-vibrancy][data-owo-autohide-header]
+html[data-owo-vibrancy][data-owo-autohide-header]:not([data-owo-open-on-click])
   [data-slot="sidebar-inset"]:not(
     :has(
-      [data-chat-header]:is(:hover, :focus-within),
-      [data-workspace-titlebar-controls]:is(:hover, :focus-within)
+      [data-chat-header]:is(:hover, [data-owo-expanded]),
+      [data-workspace-titlebar-controls]:hover
     )
   )
-  [data-workspace-titlebar-controls]:not([data-chat-header] *) {
-  opacity: 0;
-  visibility: hidden;
-}
+  [data-workspace-titlebar-controls]:not([data-chat-header] *),
 html[data-owo-vibrancy][data-owo-autohide-header][data-owo-open-on-click]
   [data-slot="sidebar-inset"]:not(
-    :has(
-      [data-chat-header]:is(:focus-within, [data-owo-expanded]),
-      [data-workspace-titlebar-controls]:is(:hover, :focus-within)
-    )
+    :has([data-chat-header][data-owo-expanded], [data-workspace-titlebar-controls]:hover)
   )
-  [data-workspace-titlebar-controls]:not([data-chat-header] *) {
+  [data-workspace-titlebar-controls]:not([data-chat-header] *),
+html[data-owo-vibrancy][data-owo-autohide-header]:not([data-owo-open-on-click]):has(
+    [data-chat-header]
+  ):not(:has([data-chat-header]:is(:hover, [data-owo-expanded]), [data-sidebar-control]:hover))
+  [data-sidebar-control],
+html[data-owo-vibrancy][data-owo-autohide-header][data-owo-open-on-click]:has(
+    [data-chat-header]
+  ):not(:has([data-chat-header][data-owo-expanded], [data-sidebar-control]:hover))
+  [data-sidebar-control] {
   opacity: 0;
   visibility: hidden;
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
-  [data-slot="sidebar-inset"]:has([data-workspace-titlebar-controls]:is(:hover, :focus-within))
+  [data-slot="sidebar-inset"]:has(
+    [data-workspace-titlebar-controls]:hover,
+    [data-sidebar-control]:hover
+  )
   [data-chat-header] {
   translate: 0 0;
   opacity: 1;
   transition-delay: 0s;
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
-  [data-slot="sidebar-inset"]:has([data-workspace-titlebar-controls]:is(:hover, :focus-within))
+  [data-slot="sidebar-inset"]:has(
+    [data-workspace-titlebar-controls]:hover,
+    [data-sidebar-control]:hover
+  )
   :has(> [data-chat-header]) {
   --owo-bar-h: var(--workspace-topbar-height);
   transition-delay: 0s;
 }
-
-/* The bots rail (owo/bots) tucks against the chat's left edge the same way. */
-html[data-owo-autohide-panels] [data-owo-bots-rail] {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 40;
-  background-color: transparent;
-  translate: calc(-100% + var(--owo-peek)) 0;
-  transition:
-    translate 220ms var(--owo-ease) 400ms,
-    background-color 220ms var(--owo-ease) 400ms,
-    box-shadow 220ms var(--owo-ease) 400ms;
-}
-html[data-owo-autohide-panels] [data-owo-bots-rail] > * {
-  opacity: 0;
-  transition: opacity 160ms var(--owo-ease) 400ms;
-}
-html[data-owo-autohide-panels] [data-owo-bots-rail]:is(:hover, :focus-within, [data-owo-expanded]) {
-  translate: 0 0;
-  background-color: var(--owo-frame-solid);
-  box-shadow: var(--owo-card-shadow);
-  transition-delay: 0s;
-}
-html[data-owo-autohide-panels]
-  [data-owo-bots-rail]:is(:hover, :focus-within, [data-owo-expanded])
-  > * {
-  opacity: 1;
-  transition-delay: 0s;
-}
-/* Beside the bots rail the card's bottom-left curves into it too. */
-html[data-owo-vibrancy] [data-owo-bots-rail] + :has(> [data-chat-header]) {
-  --owo-corner-bl: var(--owo-radius);
-}
-/* Tucked, it leaves no strip of its own between sidebar and card (that read as a second edge
-   with its own curve); it peeks invisibly over the card's edge and bulges out from there. */
-html[data-owo-vibrancy][data-owo-autohide-panels]
-  [data-owo-bots-rail]
-  + :has(> [data-chat-header]) {
-  --owo-corner-bl: 0px;
+/* With the bar tucked away, the thread details card rides up under the card's top edge, and back
+   down with the bar. */
+html[data-owo-vibrancy][data-owo-autohide-header] [data-thread-details-panel] {
+  top: calc(var(--owo-bar-h) - var(--workspace-topbar-height) + 0.75rem);
 }
 
-/* Open on click (Settings → Labs → OwO): hovering a tucked strip only bulges it out a little with
-   a light tick (owo/tuckedPanels.ts); a click opens it, and leaving tucks it away again. Its
-   contents stay unclickable until then, so the click lands on the strip. */
-html[data-owo-open-on-click] {
-  --owo-bulge: 1.5rem;
-  --owo-bulge-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:hover:not(
-    [data-owo-expanded],
-    :focus-within
-  ),
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):hover:not(
-    [data-owo-expanded],
-    :focus-within
-  ),
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  [data-owo-bots-rail]:hover:not([data-owo-expanded], :focus-within) {
-  background-color: var(--owo-frame-color) !important;
-  box-shadow: none;
-  cursor: pointer;
-  transition:
-    translate 360ms var(--owo-bulge-spring),
-    width 360ms var(--owo-bulge-spring),
-    height 360ms var(--owo-bulge-spring),
-    background-color 160ms var(--owo-ease) !important;
-}
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:hover:not(
-    [data-owo-expanded],
-    :focus-within
-  ) {
-  width: var(--owo-bulge) !important;
-}
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):hover:not(
-    [data-owo-expanded],
-    :focus-within
-  ) {
-  height: var(--owo-bulge);
-}
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  [data-owo-bots-rail]:hover:not([data-owo-expanded], :focus-within) {
-  translate: calc(-100% + var(--owo-bulge)) 0;
-  border-start-end-radius: 0.625rem;
-  border-end-end-radius: 0.625rem;
-}
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  [data-workspace-area="panel"][data-preview-panel-mode="inline"][data-preview-panel-maximized="false"]:not(
-    [data-owo-expanded],
-    :focus-within
-  )
-  > *,
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  .grid:not(.hidden):has(> * > [data-terminal-owner="drawer"]):not(
-    [data-owo-expanded],
-    :focus-within
-  )
-  > *,
-html[data-owo-autohide-panels][data-owo-open-on-click]
-  [data-owo-bots-rail]:not([data-owo-expanded], :focus-within)
-  > * {
-  opacity: 0;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-owo-open-on-click] {
-    --owo-bulge-spring: var(--owo-ease);
-  }
-}
 /* Settings → Labs → OwO. "Rounded frame" off: square edges, no curves, no depth, plain
    dividers. "Window transparency" off: solid sidebar and pages over the glass. */
 html[data-owo-vibrancy][data-owo-flat] [data-chat-header]::before,
@@ -1357,7 +1348,7 @@ html[data-owo-vibrancy]:not([data-owo-flat]) [data-slot="tooltip-popup"] {
 html[data-owo-vibrancy]:not([data-owo-flat]) [data-slot="tooltip-popup"]::before {
   display: none;
 }
-html[data-owo-vibrancy]:not([data-owo-flat]) [data-slot="tooltip-viewport"] {
+html[data-owo-vibrancy]:not([data-owo-flat]) [data-slot="tooltip-viewport"] > * {
   padding: 0.3125rem 0.5625rem;
 }
 html[data-owo-vibrancy]:not([data-owo-flat]) [data-slot="tooltip-popup"].dropdown-glass {
@@ -1365,8 +1356,34 @@ html[data-owo-vibrancy]:not([data-owo-flat]) [data-slot="tooltip-popup"].dropdow
 }
 html[data-owo-vibrancy]:not([data-owo-flat])
   [data-slot="tooltip-popup"].dropdown-glass
-  [data-slot="tooltip-viewport"] {
+  [data-slot="tooltip-viewport"]
+  > * {
   padding: 0.375rem 0.5rem;
+}
+/* Moving between triggers (one shared tooltip, as along the sidebar's footer), the box glides to
+   its new size while the old content fades out and the new fades in. */
+html[data-owo-vibrancy] [data-slot="tooltip-positioner"] {
+  width: var(--positioner-width);
+  height: var(--positioner-height);
+  transition-property: top, left, right, bottom, transform, width, height;
+}
+html[data-owo-vibrancy] [data-slot="tooltip-popup"] {
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+}
+html[data-owo-vibrancy] [data-slot="tooltip-viewport"] > :is([data-current], [data-previous]) {
+  transition: opacity 150ms var(--owo-ease);
+}
+html[data-owo-vibrancy] [data-slot="tooltip-viewport"] > [data-previous] {
+  top: 0;
+  left: 0;
+  width: var(--popup-width);
+}
+html[data-owo-vibrancy]
+  [data-slot="tooltip-viewport"]
+  > :is([data-current][data-starting-style], [data-previous][data-ending-style]) {
+  opacity: 0;
 }
 /* A hover card's footer hint sits apart under a hairline. */
 html[data-owo-vibrancy]:not([data-owo-flat]) [data-owo-subagent-peek-hint] {

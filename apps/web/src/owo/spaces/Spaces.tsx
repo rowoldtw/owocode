@@ -52,6 +52,7 @@ function snapshotList(list: HTMLElement) {
   const viewport = list.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
   const host = viewport?.parentElement;
   if (!viewport || !host) return null;
+  showRowsInView(list, viewport);
   const viewportRect = viewport.getBoundingClientRect();
   const listRect = list.getBoundingClientRect();
   const width = viewport.clientWidth;
@@ -82,7 +83,25 @@ function snapshotList(list: HTMLElement) {
   });
   frame.append(copy);
   host.append(frame);
+  hideRows(list);
   return { frame, copy, width };
+}
+
+/**
+ * Rows skip drawing while off screen (content-visibility), and mid-swipe the lists are off to the
+ * side, so the rows in view are marked to draw anyway (owo.css). Only those: drawing every row
+ * of both lists is what made the swipe's first frames stall.
+ */
+function showRowsInView(list: HTMLElement, viewport: HTMLElement) {
+  const { top, bottom } = viewport.getBoundingClientRect();
+  for (const row of list.querySelectorAll<HTMLElement>("li")) {
+    const rect = row.getBoundingClientRect();
+    if (rect.bottom >= top && rect.top <= bottom) row.dataset.owoSpaceShow = "";
+  }
+}
+function hideRows(list: HTMLElement) {
+  for (const row of list.querySelectorAll<HTMLElement>("[data-owo-space-show]"))
+    delete row.dataset.owoSpaceShow;
 }
 type Snapshot = NonNullable<ReturnType<typeof snapshotList>>;
 
@@ -179,6 +198,7 @@ export function OwoSpaces(props: {
       // they're off to the side (owo.css).
       list.dataset.owoSpaceEnter = toward;
       switchTo(scopeOf(target));
+      showIncoming();
       // The switch can unmount the row the pointer rests on, and the rest of the swipe's wheel
       // events stay aimed at it (Chromium latches a scroll's target), so they'd never reach the
       // sidebar. Listen on it directly once it's gone.
@@ -190,6 +210,14 @@ export function OwoSpaces(props: {
       if (target === null) return;
       peek.toward = toward;
       switchTo(scopeOf(target));
+      showIncoming();
+    };
+    const showIncoming = () => {
+      const list = listRef.current;
+      const scroller = viewport();
+      if (list === null || scroller === null) return;
+      hideRows(list);
+      showRowsInView(list, scroller);
     };
     const place = () => {
       if (peek === null) return;
@@ -230,7 +258,10 @@ export function OwoSpaces(props: {
         ended.snapshot.frame.remove();
         const live = listRef.current;
         slide(live, 0);
-        if (live !== null) delete live.dataset.owoSpaceEnter;
+        if (live !== null) {
+          delete live.dataset.owoSpaceEnter;
+          hideRows(live);
+        }
       };
       finishSettle = finish;
       void copySlide.finished.then(finish, () => {});
@@ -238,8 +269,9 @@ export function OwoSpaces(props: {
       flag(spaceIcon(), "owoSpaceEnter", ended.toward);
     };
 
-    const show = (progress: number, toward: SwipeDirection | null) => {
-      shift = toward === null ? 0 : sideOf(toward) * progress * SWITCH_DISTANCE;
+    const show = (progress: number, toward: SwipeDirection | null, overscroll = 0) => {
+      // Overscroll is along the deltas, which run opposite to the way the list moves.
+      shift = toward === null ? -overscroll : sideOf(toward) * progress * SWITCH_DISTANCE;
       if (toward !== null && progress >= PEEK_AT) {
         if (peek === null) startPeek(toward);
         else turnPeek(toward);
@@ -350,7 +382,7 @@ export function OwoSpaces(props: {
       holdTooltips(null);
       // Follow the fingers directly: a settle transition left over from a pause would drag.
       delete listRef.current?.dataset.owoSpaceSettling;
-      show(frame.progress, frame.toward);
+      show(frame.progress, frame.toward, frame.overscroll);
       // Switch the moment the swipe reaches the switch point, so it always takes the same time.
       if (frame.armed) endGesture(true);
     };

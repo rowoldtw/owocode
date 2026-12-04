@@ -51,9 +51,15 @@ describe("createSpaceGesture", () => {
     expect(rest.every((frame) => frame === null)).toBe(true);
   });
 
-  it("doesn't switch when lifted short of the switch point", () => {
+  it("switches when lifted a quarter of the way or more", () => {
     const gesture = createSpaceGesture();
-    swipe(gesture, [step, step, step], 0);
+    swipe(gesture, [step / 2, step / 2, step / 2], 0);
+    expect(gesture.end()).toBe("next");
+  });
+
+  it("doesn't switch on a nudge", () => {
+    const gesture = createSpaceGesture();
+    swipe(gesture, [10, 10, 10], 0);
     expect(gesture.end()).toBeNull();
   });
 
@@ -104,6 +110,14 @@ describe("createSpaceGesture at the first and last space", () => {
       frames.every((frame) => frame === null || (frame.progress === 0 && frame.toward === null)),
     ).toBe(true);
     expect(gesture.end()).toBeNull();
+  });
+
+  it("gives a little, less the further it's pulled", () => {
+    const gesture = createSpaceGesture();
+    const { frames } = swipe(gesture, Array<number>(20).fill(40), 0, onlyPrevious);
+    const overscroll = frames.map((frame) => frame?.overscroll ?? 0);
+    expect(overscroll.at(-1)).toBeGreaterThan(overscroll[2] ?? 0);
+    expect(overscroll.at(-1)).toBeLessThan(28);
   });
 
   it("arms straight away when turning back from the end", () => {
