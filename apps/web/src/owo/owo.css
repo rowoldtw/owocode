@@ -1373,23 +1373,38 @@ html[data-owo-autohide-panels][data-owo-open-on-click]
 /* The window's panel toggles (shown while the side panel is open) stay over the bar's right end
    even with the panel tucked, so the bar's own buttons sit just left of them instead of under them,
    a button's gap apart. With the panel closed the toggles join the bar's buttons. */
+/* (level with where the window's toggles end, so a toggle stays put as they move between the two) */
 html[data-owo-vibrancy][data-owo-autohide-panels]
-  [data-slot="sidebar-inset"]:has([data-workspace-titlebar-controls]:not([data-chat-header] *))
   [data-chat-header]
   [data-workspace-titlebar-controls] {
-  /* two 26px toggles, or three with maximize */
-  --owo-window-controls-w: 56px;
+  --owo-window-controls-w: 0px;
   right: calc(
-    var(--workspace-controls-right) + 1px + var(--owo-window-controls-w) + 4px - var(--owo-peek)
+    var(--workspace-controls-right) + 1px + var(--owo-window-controls-w) - var(--owo-peek)
   );
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has([data-workspace-titlebar-controls]:not([data-chat-header] *)):not(
+    :has([data-workspace-area="panel"][data-owo-expanded])
+  )
+  [data-chat-header]
+  [data-workspace-titlebar-controls] {
+  /* two 26px toggles and a gap, or three with maximize */
+  --owo-window-controls-w: 60px;
 }
 html[data-owo-vibrancy][data-owo-autohide-panels]
   [data-slot="sidebar-inset"]:has(
     [data-workspace-titlebar-controls]:not([data-chat-header] *) > span[aria-hidden="false"]
-  )
+  ):not(:has([data-workspace-area="panel"][data-owo-expanded]))
   [data-chat-header]
   [data-workspace-titlebar-controls] {
-  --owo-window-controls-w: 86px;
+  --owo-window-controls-w: 90px;
+}
+/* Beside the opened panel the bar ends at the panel, clear of the toggles. */
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]:has([data-workspace-area="panel"][data-owo-expanded])
+  [data-chat-header]
+  [data-workspace-titlebar-controls] {
+  right: var(--workspace-controls-right);
 }
 
 /* The window's panel toggles (top right) and the sidebar toggle (top left) live in the bar: they
