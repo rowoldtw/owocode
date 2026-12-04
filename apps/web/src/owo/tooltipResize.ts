@@ -1,7 +1,7 @@
 // owo: the shared tooltip (one popup for many triggers, as along the sidebar's footer) moves to the
 // next trigger as one box: its background (the popup's ::before, owo.css) morphs from the old
-// tooltip's place and size to the new one's while the new text fades in. The popup itself jumps
-// straight there, so nothing it measures for positioning ever animates.
+// tooltip's place and size to the new one's, the new text fading in clipped to it. The popup
+// itself jumps straight there, so nothing it measures for positioning ever animates.
 
 const DURATION_MS = 200;
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
@@ -70,9 +70,16 @@ export function resizeOwoTooltip(id: string, open: boolean): void {
     };
     animation.addEventListener("finish", settle);
     animation.addEventListener("cancel", settle);
-    popup.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: DURATION_MS * 0.75,
-      easing: "ease-out",
-    });
+    // The new text stays inside the moving box, fading in as it goes.
+    const dx = from.x - to.x;
+    const dy = from.y - to.y;
+    const clip = `inset(${dy}px ${to.width - dx - from.width}px ${to.height - dy - from.height}px ${dx}px)`;
+    popup.firstElementChild?.animate(
+      [
+        { clipPath: clip, opacity: 0 },
+        { clipPath: "inset(0px 0px 0px 0px)", opacity: 1 },
+      ],
+      { duration: DURATION_MS, easing: EASE },
+    );
   });
 }

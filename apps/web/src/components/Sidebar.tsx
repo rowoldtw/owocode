@@ -1515,20 +1515,40 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     });
   };
 
-  // owo: each space keeps its own open thread. Choosing a space (its menu or a swipe) opens the
-  // thread last open there, else its first one, once the new list has rendered.
-  const spaceThreadsRef = useRef(new Map<string, ScopedThreadRef>());
+  // owo: each space keeps its own open thread (or new-thread draft). Choosing a space (its menu or a
+  // swipe) opens the one last open there, else its first thread, once the new list has rendered.
+  const spaceThreadsRef = useRef(
+    new Map<
+      string,
+      | { readonly thread: ScopedThreadRef }
+      | { readonly draftId: Extract<typeof routeTarget, { kind: "draft" }>["draftId"] }
+    >(),
+  );
   const openSpaceThread = (from: readonly string[], to: readonly string[]) => {
     const spaceKey = (keys: readonly string[]) =>
       keys.length === 0 ? "all" : keys.length === 1 ? keys[0] : undefined;
     const fromKey = spaceKey(from);
     const toKey = spaceKey(to);
-    if (fromKey !== undefined && routeThreadRef !== null)
-      spaceThreadsRef.current.set(fromKey, routeThreadRef);
+    if (fromKey !== undefined) {
+      if (routeThreadRef !== null) spaceThreadsRef.current.set(fromKey, { thread: routeThreadRef });
+      else if (routeTarget?.kind === "draft")
+        spaceThreadsRef.current.set(fromKey, { draftId: routeTarget.draftId });
+    }
     if (toKey === undefined || toKey === fromKey) return;
     requestAnimationFrame(() => {
       const remembered = spaceThreadsRef.current.get(toKey);
-      const rememberedKey = remembered === undefined ? undefined : scopedThreadKey(remembered);
+      if (
+        remembered !== undefined &&
+        "draftId" in remembered &&
+        useComposerDraftStore.getState().getDraftSession(remembered.draftId) != null
+      ) {
+        void router.navigate({ to: "/draft/$draftId", params: { draftId: remembered.draftId } });
+        return;
+      }
+      const rememberedKey =
+        remembered !== undefined && "thread" in remembered
+          ? scopedThreadKey(remembered.thread)
+          : undefined;
       const key =
         rememberedKey !== undefined && threadByKeyRef.current.has(rememberedKey)
           ? rememberedKey
