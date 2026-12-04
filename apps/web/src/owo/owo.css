@@ -756,132 +756,135 @@ html[data-owo-vibrancy] [data-slot="composer-shell"]::before {
 }
 
 /* Compact message box (Settings → Labs → OwO): one row of the message with attach, mic and send
-   beside it, bottom-aligned so the row grows upward as the message wraps, and a small rounded
-   section inset above it for everything else (model, compact, the rest of the controls). Narrow
-   composers keep stock's two rows. */
-@container composer-surface (min-width: 560px) {
-  html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface] {
-    display: grid;
-    /* the message, then up to five buttons beside it; empty tracks take no room */
-    grid-template-columns: minmax(0, 1fr) repeat(5, auto);
-    grid-template-rows: auto auto;
-    align-items: end;
-    padding-inline-end: 0.25rem;
-  }
-  /* the options' section, inset in the box behind them */
-  html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface]::before {
-    content: "";
-    grid-row: 1;
-    grid-column: 1 / -1;
-    align-self: stretch;
-    margin: 0.3125rem 0.0625rem 0 0.3125rem;
-    border-radius: calc(1rem - 0.3125rem);
-    background: color-mix(in srgb, var(--foreground) 4.5%, transparent);
-  }
+   beside it, bottom-aligned so the row grows upward as the message wraps, and everything else
+   (model, compact, the rest of the controls) in small pills sitting just above the box. */
+html[data-owo-compact-composer] [data-slot="composer-host"] :has(> [data-slot="composer-shell"]) {
+  /* room for the pills */
+  padding-top: 2.125rem;
+}
+html[data-owo-compact-composer] [data-slot="composer-host"] [data-chat-composer-surface] {
+  display: grid;
+  /* the message, then up to five buttons beside it; empty tracks take no room */
+  grid-template-columns: minmax(0, 1fr) repeat(5, auto);
+  align-items: end;
+  padding-inline-end: 0.25rem;
+}
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  > [data-chat-composer-body] {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0.75rem 0.25rem 0.625rem 1rem;
+}
+html[data-owo-compact-composer] [data-slot="composer-host"] .composer-tiptap {
+  min-height: 1.5rem;
+}
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  > [data-chat-composer-footer],
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-actions="right"],
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-compact-send] {
+  display: contents;
+}
+/* beside the message: attach, mic, send and stop */
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  > [data-chat-composer-footer]
+  > *,
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-actions="right"]
+  > *,
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-compact-send]
+  > * {
+  grid-row: 1;
+  margin: 0 0.25rem 0.4375rem 0;
+}
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-actions="right"]
+  > [data-chat-composer-compact-send] {
+  margin: 0;
+}
+/* the pills: the controls at the start, compacting at the end */
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-footer-controls],
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-compact-send]
+  > :first-child {
+  position: absolute;
+  bottom: calc(100% + 0.375rem);
+  flex: none;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0 0.125rem;
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--background) 72%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.05),
+    0 4px 14px -6px rgb(0 0 0 / 0.18);
+  font-size: 0.8125rem;
+}
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-footer-controls] {
+  left: 0;
+  max-width: calc(100% - 10rem);
+  justify-content: flex-start;
+}
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-compact-send]
+  > :first-child {
+  right: 0;
+  padding-inline: 0.5rem;
+}
+:root.dark
   html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    > [data-chat-composer-body] {
-    grid-column: 1;
-    grid-row: 2;
-    padding: 0.5rem 0.25rem 0.625rem 1rem;
-  }
-  html[data-owo-compact-composer] [data-slot="composer-host"] .composer-tiptap {
-    min-height: 1.5rem;
-  }
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-footer-controls],
+:root.dark
   html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    > [data-chat-composer-footer],
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-actions="right"],
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-compact-send] {
-    display: contents;
-  }
-  /* beside the message: attach, mic, send and stop */
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    > [data-chat-composer-footer]
-    > *,
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-actions="right"]
-    > *,
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-compact-send]
-    > * {
-    grid-row: 2;
-    margin: 0 0.25rem 0.4375rem 0;
-  }
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-actions="right"]
-    > [data-chat-composer-compact-send] {
-    margin: 0;
-  }
-  /* the section: the controls from its start, compacting at its end */
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-footer-controls] {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-self: center;
-    justify-content: flex-start;
-    margin: 0.3125rem 0 0;
-    padding: 0.125rem 0.4375rem;
-  }
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-footer-controls]:has(+ [data-chat-composer-compact-send]) {
-    padding-inline-end: 9rem;
-  }
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-compact-send]
-    > :first-child {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-self: center;
-    justify-self: end;
-    margin: 0.3125rem 0.4375rem 0 0;
-  }
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    :is([data-chat-composer-footer-controls], [data-chat-composer-compact-send] > :first-child),
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-footer-controls]
-    button {
-    font-size: 0.8125rem;
-  }
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-footer-controls]
-    button,
-  html[data-owo-compact-composer]
-    [data-slot="composer-host"]
-    [data-chat-composer-surface]
-    [data-chat-composer-compact-send]
-    > :first-child {
-    height: 1.5rem;
-    min-height: 0;
-  }
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-compact-send]
+  > :first-child {
+  background-color: oklab(0.32 0 0 / 0.92);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 6px 16px -6px rgb(0 0 0 / 0.5);
+}
+html[data-owo-compact-composer]
+  [data-slot="composer-host"]
+  [data-chat-composer-surface]
+  [data-chat-composer-footer-controls]
+  button {
+  height: 1.5rem;
+  min-height: 0;
+  margin-block: 0.125rem;
 }
 
 /* The model picker grows out of its button and shrinks back into it, like Muta's menus: the menu
@@ -1173,6 +1176,15 @@ html[data-owo-vibrancy] [data-owo-bots-rail] + :has(> [data-chat-header]) {
   --owo-corner-bl: var(--owo-radius);
 }
 
+/* With no bots rail on the left, the frame shows there too, so it wraps the card evenly. */
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-slot="sidebar-inset"]
+  :has(> [data-chat-header]):not([data-owo-bots-rail] + *) {
+  --owo-inset-l: var(--owo-peek);
+  --owo-corner-bl: var(--owo-radius);
+  padding-left: var(--owo-peek);
+}
+
 /* Closed, the terminal and side panel aren't on the page at all, so the card keeps their strip of
    frame itself. */
 html[data-owo-vibrancy][data-owo-autohide-panels]
@@ -1226,7 +1238,9 @@ html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover="bottom"]::before {
+  :has(> [data-chat-header])[data-owo-strip-hover="bottom"]:not(
+    :has(> .grid:not(.hidden)[data-owo-expanded] > * > [data-terminal-owner="drawer"])
+  )::before {
   bottom: calc(var(--owo-inset-b) + var(--owo-bulge) - var(--owo-peek));
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
@@ -1247,6 +1261,25 @@ html[data-owo-autohide-panels][data-owo-open-on-click]
   html[data-owo-open-on-click] {
     --owo-bulge-spring: var(--owo-ease);
   }
+}
+
+/* The window's panel toggles stay over the bar's right end even with the side panel tucked, so the
+   bar's own buttons sit just left of them instead of under them. */
+html[data-owo-vibrancy][data-owo-autohide-panels]
+  [data-chat-header]
+  [data-workspace-titlebar-controls] {
+  --owo-window-controls-w: 3.5rem;
+  right: calc(
+    var(--workspace-controls-right) + 1px + var(--owo-window-controls-w) + 0.375rem -
+      var(--owo-peek)
+  );
+}
+html[data-owo-vibrancy][data-owo-autohide-panels]:has(
+    [data-workspace-titlebar-controls]:not([data-chat-header] *) > span[aria-hidden="false"]
+  )
+  [data-chat-header]
+  [data-workspace-titlebar-controls] {
+  --owo-window-controls-w: 5.375rem;
 }
 
 /* The window's panel toggles (top right) and the sidebar toggle (top left) live in the bar: they
@@ -1270,6 +1303,16 @@ html[data-owo-vibrancy][data-owo-autohide-header]:has([data-chat-header]):not(
   [data-sidebar-control] {
   opacity: 0;
   visibility: hidden;
+}
+/* (they show at once; only going away waits) */
+html[data-owo-vibrancy][data-owo-autohide-header]
+  [data-slot="sidebar-inset"]:has([data-chat-header]:hover)
+  [data-workspace-titlebar-controls]:not([data-chat-header] *),
+html[data-owo-vibrancy][data-owo-autohide-header]:has([data-chat-header]:hover)
+  [data-sidebar-control] {
+  transition:
+    opacity 160ms var(--owo-ease),
+    visibility 0s;
 }
 html[data-owo-vibrancy][data-owo-autohide-header]
   [data-slot="sidebar-inset"]:has(

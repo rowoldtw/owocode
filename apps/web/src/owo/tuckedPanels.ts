@@ -88,20 +88,13 @@ export function startOwoTuckedPanels(): void {
     if (bulged === null) return;
     delete bulged.card.dataset.owoStripHover;
     bulged = null;
-    document.removeEventListener("pointermove", followBulge);
   };
-  // The bulge covers the edge of the chat, so the pointer can be over the chat and still on it.
-  function followBulge(event: PointerEvent) {
-    if (bulged !== null && stripAt(event.clientX, event.clientY, bulgeReach()) !== bulged.side)
-      unbulge();
-  }
   const bulge = (side: Side) => {
     const card = chatCard();
     if (card === null || (bulged?.card === card && bulged.side === side)) return;
     unbulge();
     bulged = { card, side };
     card.dataset.owoStripHover = side;
-    document.addEventListener("pointermove", followBulge, { passive: true });
     performOwoHaptic();
   };
 
@@ -130,19 +123,49 @@ export function startOwoTuckedPanels(): void {
     }, LEAVE_GRACE_MS);
   };
 
+  // Which strip the pointer is on goes by where it is, not what's under it: other things can
+  // cover a strip, and a slow move into one may not enter any new element.
+  let dwellSide: Side | null = null;
+  const follow = (x: number, y: number, overPopup: boolean) => {
+    const side = overPopup ? null : stripAt(x, y, bulged === null ? 0 : bulgeReach());
+    if (clickMode()) {
+      if (side === null) unbulge();
+      else bulge(side);
+      return;
+    }
+    if (side === dwellSide) return;
+    dwellSide = side;
+    window.clearTimeout(dwellTimer);
+    if (side !== null) dwellTimer = window.setTimeout(() => open(side), DWELL_MS);
+  };
+  let frame = 0;
+  let last: { x: number; y: number; overPopup: boolean } | null = null;
+  document.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!adaptive() || event.pointerType === "touch") return;
+      last = {
+        x: event.clientX,
+        y: event.clientY,
+        overPopup:
+          event.target instanceof Element &&
+          event.target.closest('[role="dialog"], [role="menu"], [data-slot$="-popup"]') !== null,
+      };
+      if (frame !== 0) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (last !== null) follow(last.x, last.y, last.overPopup);
+      });
+    },
+    { passive: true },
+  );
+
+  // An opened strip tucks away a moment after the pointer leaves it.
   document.addEventListener(
     "pointerover",
     (event) => {
       if (!adaptive() || !(event.target instanceof Element)) return;
-      window.clearTimeout(dwellTimer);
       const next = event.target.closest<HTMLElement>(TUCKED);
-      const onCard = event.target === chatCard();
-      if (next !== null || onCard) {
-        const side = stripAt(event.clientX, event.clientY);
-        if (side !== null && clickMode()) bulge(side);
-        else if (side !== null && onCard)
-          dwellTimer = window.setTimeout(() => open(side), DWELL_MS);
-      }
       if (next === hovered) return;
       const previous = hovered;
       hovered = next;
@@ -172,6 +195,8 @@ export function startOwoTuckedPanels(): void {
 
   document.documentElement.addEventListener("pointerleave", () => {
     unbulge();
+    dwellSide = null;
+    window.clearTimeout(dwellTimer);
     const previous = hovered;
     hovered = null;
     leave(previous);
