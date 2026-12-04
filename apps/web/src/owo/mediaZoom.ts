@@ -46,17 +46,32 @@ export function startOwoMediaZoom(): void {
               ?.querySelector<HTMLImageElement | HTMLVideoElement>("img, video");
       if (!thumb || thumb.closest('[role="dialog"]')) return;
       origin = { rect: thumb.getBoundingClientRect(), at: performance.now(), thumb };
+      watch();
     },
     { capture: true, passive: true },
   );
 
-  new MutationObserver((records) => {
+  // Watches the page only from a click on a thumbnail until its dialog has come and gone: an
+  // observer left on would be handed every node the app adds, streamed messages included.
+  let watching = false;
+  const watch = () => {
+    if (watching) return;
+    watching = true;
+    observer.observe(document.body, { childList: true, subtree: true });
+  };
+  const observer = new MutationObserver((records) => {
     if (open !== null && !open.dialog.isConnected) {
       const closed = open;
       open = null;
       zoomOut(closed);
     }
-    if (origin === null || performance.now() - origin.at > 1000) return;
+    if (origin === null || performance.now() - origin.at > 1000) {
+      if (open === null) {
+        observer.disconnect();
+        watching = false;
+      }
+      return;
+    }
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!(node instanceof HTMLElement)) continue;
@@ -80,7 +95,7 @@ export function startOwoMediaZoom(): void {
         return;
       }
     }
-  }).observe(document.body, { childList: true, subtree: true });
+  });
 }
 
 function findBackdrop(dialog: HTMLElement): Element | undefined {

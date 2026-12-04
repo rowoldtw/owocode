@@ -1,6 +1,7 @@
-// owo: the bot roster in localStorage, and whether the rail is shown (html[data-owo-bots]).
+// owo: the bot roster in localStorage, and whether the rail is shown (Settings → Labs → OwO).
 import { useSyncExternalStore } from "react";
 
+import { useOwoSettings } from "../settings";
 import { addBot, editBot, parseBotRoster, removeBot, type OwoBot } from "./botRoster";
 
 const STORAGE_KEY = "owo:bots:v1";
@@ -62,20 +63,6 @@ export function removeOwoBot(id: string): void {
   commit(removeBot(roster, id));
 }
 
-function railVisible() {
-  return document.documentElement.dataset.owoBots !== undefined;
-}
-
-function subscribeRailVisible(listener: () => void) {
-  const observer = new MutationObserver(listener);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-owo-bots"],
-  });
-  return () => observer.disconnect();
-}
-
-/** The rail shows while <html> carries `data-owo-bots`. */
 export function useOwoBotsRailVisible(): boolean {
-  return useSyncExternalStore(subscribeRailVisible, railVisible);
+  return useOwoSettings().botsShown;
 }

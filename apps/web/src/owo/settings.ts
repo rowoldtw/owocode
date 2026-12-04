@@ -50,7 +50,6 @@ function applyToDocument(settings: OwoSettings) {
   // terminal, side panel and bots rail tuck against their edges, peeking out, until opened.
   setFlag("owoAutohideHeader", true);
   setFlag("owoAutohidePanels", true);
-  setFlag("owoBots", settings.botsShown);
   setFlag("owoOpenOnClick", settings.adaptiveOpen === "click");
   setFlag("owoCompactComposer", settings.compactComposer);
   setFlag("owoFlat", !settings.roundedFrame);
