@@ -1110,15 +1110,22 @@ html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
     right 360ms var(--owo-bulge-spring);
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
-  [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover="terminal"] {
-  --owo-inset-b: var(--owo-bulge);
-  cursor: pointer;
+  [data-slot="sidebar-inset"]:has([data-terminal-toggle]:not(:disabled))
+  :has(> [data-chat-header])[data-owo-strip-hover="terminal"]:not(
+    :has(> .grid:not(.hidden) > * > [data-terminal-owner="drawer"])
+  )::before {
+  bottom: var(--owo-bulge);
+}
+html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
+  [data-slot="sidebar-inset"]:has([data-right-panel-toggle]:not(:disabled)):not(
+    :has([data-workspace-area="panel"]:not([data-workspace-unavailable]))
+  )
+  :has(> [data-chat-header])[data-owo-strip-hover="panel"]::before {
+  right: var(--owo-bulge);
 }
 html[data-owo-vibrancy][data-owo-autohide-panels][data-owo-open-on-click]
   [data-slot="sidebar-inset"]
-  :has(> [data-chat-header])[data-owo-strip-hover="panel"] {
-  --owo-inset-r: var(--owo-bulge);
+  :has(> [data-chat-header])[data-owo-strip-hover] {
   cursor: pointer;
 }
 /* The tucked bar too: hovering its strip only bulges it; a click brings the bar in. */
