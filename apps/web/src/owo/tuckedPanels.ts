@@ -46,6 +46,15 @@ function stripAt(x: number, y: number, reach = 0): Side | null {
   const card = chatCard();
   if (card === null) return null;
   const cardRect = card.getBoundingClientRect();
+  // Well inside the card is nowhere near a strip (this runs on every pointer move).
+  const near = Math.max(reach, 32);
+  if (
+    x > cardRect.left + near &&
+    x < cardRect.right - near &&
+    y > cardRect.top &&
+    y < cardRect.bottom - near
+  )
+    return null;
   const style = getComputedStyle(card);
   for (const side of ["right", "bottom", "left"] as const) {
     const element = document.querySelector<HTMLElement>(ELEMENT[side]);
@@ -138,24 +147,14 @@ export function startOwoTuckedPanels(): void {
     window.clearTimeout(dwellTimer);
     if (side !== null) dwellTimer = window.setTimeout(() => open(side), DWELL_MS);
   };
-  let frame = 0;
-  let last: { x: number; y: number; overPopup: boolean } | null = null;
   document.addEventListener(
     "pointermove",
     (event) => {
       if (!adaptive() || event.pointerType === "touch") return;
-      last = {
-        x: event.clientX,
-        y: event.clientY,
-        overPopup:
-          event.target instanceof Element &&
-          event.target.closest('[role="dialog"], [role="menu"], [data-slot$="-popup"]') !== null,
-      };
-      if (frame !== 0) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (last !== null) follow(last.x, last.y, last.overPopup);
-      });
+      const overPopup =
+        event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="menu"], [data-slot$="-popup"]') !== null;
+      follow(event.clientX, event.clientY, overPopup);
     },
     { passive: true },
   );
