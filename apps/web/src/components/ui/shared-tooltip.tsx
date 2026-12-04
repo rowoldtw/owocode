@@ -5,6 +5,7 @@ import {
   use,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -15,6 +16,7 @@ import {
 import { flushSync } from "react-dom";
 
 import { cn } from "~/lib/utils";
+import { resizeOwoTooltip } from "~/owo/tooltipResize";
 
 import { Tooltip, TooltipPopup, TooltipTrigger, useTooltipScrollTracker } from "./tooltip";
 
@@ -206,6 +208,11 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
     setAriaDescribedBy(activeAnchor, popupId, true);
     return () => setAriaDescribedBy(activeAnchor, popupId, false);
   }, [activeAnchor, popupId]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- owo: measures the popup's new size so it can grow or shrink to it
+  useLayoutEffect(() => {
+    resizeOwoTooltip(popupId, state?.open === true);
+  }, [state, popupId]);
 
   return (
     <SharedTooltipContext value={api}>

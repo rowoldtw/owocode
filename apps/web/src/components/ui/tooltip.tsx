@@ -164,13 +164,9 @@ function TooltipPopup({
           data-slot="tooltip-popup"
           {...props}
         >
-          {/* owo: a Viewport, so a tooltip moving between triggers resizes and crossfades (owo.css). */}
-          <TooltipPrimitive.Viewport
-            className="relative min-w-0 *:px-2 *:py-1"
-            data-slot="tooltip-viewport"
-          >
+          <div className="min-w-0 px-2 py-1" data-slot="tooltip-viewport">
             {children}
-          </TooltipPrimitive.Viewport>
+          </div>
         </TooltipPrimitive.Popup>
       </TooltipPositioner>
     </TooltipPrimitive.Portal>
