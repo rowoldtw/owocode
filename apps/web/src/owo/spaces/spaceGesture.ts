@@ -8,13 +8,13 @@ import { isMomentumTail } from "../../components/HistorySwipeNavigation";
 export type SwipeDirection = "next" | "previous";
 
 /** Sideways wheel travel (px) that arms a switch. */
-export const SWITCH_DISTANCE = 140;
+export const SWITCH_DISTANCE = 220;
 /** Travel is held to this past the switch point, so swiping back disarms promptly. */
 const MAX_TRAVEL = SWITCH_DISTANCE * 1.15;
 /** Movement before the swipe picks an axis; first events are often diagonal. */
-const AXIS_LOCK_DISTANCE = 8;
+const AXIS_LOCK_DISTANCE = 12;
 /** Sideways travel must beat vertical by this much to count as a swipe. */
-const HORIZONTAL_DOMINANCE = 1.5;
+const HORIZONTAL_DOMINANCE = 2;
 /** Without brackets, no wheel events for this long ends the swipe. */
 export const GESTURE_END_MS = 220;
 /** With brackets, a backstop in case an end never arrives. */
@@ -114,6 +114,8 @@ export function createSpaceGesture(options: { readonly endAfterMs?: number } = {
     },
     /** Whether a swipe is being followed. */
     isActive: () => state.kind === "tracking",
+    /** Whether this wheel stream is a sideways swipe (followed, or coasting after a switch). */
+    isSideways: () => state.kind === "tracking" || state.kind === "spent",
     /** The swipe ended (the fingers lifted, or the quiet gap ran out): the switch to make, if any. */
     end(): SwipeDirection | null {
       const armed = state.kind === "tracking" ? state.armed : null;

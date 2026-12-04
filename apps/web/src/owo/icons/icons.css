@@ -1,0 +1,70 @@
+/* owo: Phosphor icons (phosphorIcon.tsx) show their fill weight when filled on purpose or when
+   their control is active: the current page, a pressed toggle, a selected tab or option, or a
+   trigger whose menu is open. Only the control itself or one wrapper in, never further up. */
+svg.lucide > [data-owo-weight="fill"] {
+  display: none;
+}
+svg.lucide[data-owo-filled] > [data-owo-weight="fill"],
+:is(
+    [aria-current="page"],
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [aria-checked="true"],
+    [data-pressed]:not([data-pressed="false"]),
+    [data-active]:not([data-active="false"]),
+    [data-popup-open],
+    [data-state="open"],
+    [data-state="on"],
+    [data-state="checked"]
+  )
+  > svg.lucide
+  > [data-owo-weight="fill"],
+:is(
+    [aria-current="page"],
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [aria-checked="true"],
+    [data-pressed]:not([data-pressed="false"]),
+    [data-active]:not([data-active="false"]),
+    [data-popup-open],
+    [data-state="open"],
+    [data-state="on"],
+    [data-state="checked"]
+  )
+  > *
+  > svg.lucide
+  > [data-owo-weight="fill"] {
+  display: inline;
+}
+svg.lucide[data-owo-filled] > [data-owo-weight="regular"],
+:is(
+    [aria-current="page"],
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [aria-checked="true"],
+    [data-pressed]:not([data-pressed="false"]),
+    [data-active]:not([data-active="false"]),
+    [data-popup-open],
+    [data-state="open"],
+    [data-state="on"],
+    [data-state="checked"]
+  )
+  > svg.lucide
+  > [data-owo-weight="regular"],
+:is(
+    [aria-current="page"],
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [aria-checked="true"],
+    [data-pressed]:not([data-pressed="false"]),
+    [data-active]:not([data-active="false"]),
+    [data-popup-open],
+    [data-state="open"],
+    [data-state="on"],
+    [data-state="checked"]
+  )
+  > *
+  > svg.lucide
+  > [data-owo-weight="regular"] {
+  display: none;
+}
