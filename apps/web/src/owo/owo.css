@@ -489,9 +489,10 @@ li[data-thread-item]:has(> [data-owo-subagent-group]) [data-sidebar-row] > div.z
   padding-block: 0.375rem;
 }
 [data-owo-subagent-group] {
-  --owo-branch-x: -0.4375rem;
+  --owo-branch-x: -0.5rem;
   --owo-branch-gap: 0.125rem;
-  --owo-branch-line: color-mix(in srgb, var(--sidebar-foreground) 20%, transparent);
+  /* Solid, so the line's overlapping pieces don't darken where they meet. */
+  --owo-branch-line: color-mix(in srgb, var(--sidebar-foreground) 22%, var(--sidebar));
   display: flex;
   flex-direction: column;
   gap: var(--owo-branch-gap);
@@ -513,9 +514,9 @@ li[data-thread-item]:has(> [data-owo-subagent-group]) [data-sidebar-row] > div.z
 [data-owo-subagent-group] > li:not([data-owo-subagent-glide])::before {
   top: calc(-1 * var(--owo-branch-gap));
   height: calc(50% + var(--owo-branch-gap));
-  width: calc(-1 * var(--owo-branch-x) - 0.125rem);
+  width: calc(-1 * var(--owo-branch-x));
   border-bottom: 1.5px solid var(--owo-branch-line);
-  border-bottom-left-radius: 0.4375rem;
+  border-bottom-left-radius: 0.5rem;
 }
 [data-owo-subagent-group] > li:not([data-owo-subagent-glide]):first-child::before {
   top: -0.375rem;
@@ -523,8 +524,8 @@ li[data-thread-item]:has(> [data-owo-subagent-group]) [data-sidebar-row] > div.z
 }
 [data-owo-subagent-group]
   > li:not([data-owo-subagent-glide]):has(~ li:not([data-owo-subagent-glide]))::after {
-  top: calc(50% - 0.4375rem);
-  bottom: calc(-1 * var(--owo-branch-gap));
+  top: calc(50% - 0.5rem);
+  bottom: 0;
 }
 
 /* Shelves (Working, Snoozed, Settled) and their threads share one soft background, like a
