@@ -132,15 +132,14 @@ function resolveTerminalDrawerMaxHeight(input: DrawerLayout): number {
   if (input.chatColumnHeight === undefined) return windowCap;
   // The composer overlays the timeline, so flex layout cannot reserve its
   // height; without this cap a tall drawer pushes it into the header.
+  const room = Math.max(
+    0,
+    input.chatColumnHeight - (input.headerHeight ?? 0) - (input.composerHeight ?? 0),
+  );
+  // owo: the messages' reserve gives way before the drawer drops under its own minimum.
   return Math.min(
     windowCap,
-    Math.max(
-      0,
-      input.chatColumnHeight -
-        (input.headerHeight ?? 0) -
-        (input.composerHeight ?? 0) -
-        OWO_MIN_MESSAGES_HEIGHT,
-    ),
+    Math.max(room - OWO_MIN_MESSAGES_HEIGHT, Math.min(room, MIN_DRAWER_HEIGHT)),
   );
 }
 
