@@ -1,6 +1,15 @@
 /* Sub-agent groups (SubagentGroup.tsx). owo.css draws the group and its rows; this file holds the
    sliding selected-row highlight. */
 
+/* Marks where a row's group goes, for whenSeen.ts: out of flow, so the row lays out as without it. */
+[data-owo-subagent-probe] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* One selected background per group. It sits under the current row by anchor positioning (the
    sub-agent, being later in the tree, wins when its parent is current too); SubagentGlide.tsx
    slides it when the current row changes. Without anchor positioning rows keep their own. */

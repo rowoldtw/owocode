@@ -32,6 +32,7 @@ import { SubagentGlide } from "./SubagentGlide";
 import { useSubagentsOf } from "./subagentIndex";
 import { glideTargetKey } from "./glideTarget";
 import { subagentState, type SubagentState } from "./subagentState";
+import { whenSeen } from "./whenSeen";
 import "./subagents.css";
 
 type Shell = OrchestrationV2ThreadShell;
@@ -44,15 +45,29 @@ export function OwoSubagentGroup(props: {
 }) {
   const { environmentId, threadId } = props;
   const subagents = useSubagentsOf(environmentId, threadId);
+  const probeRef = useRef<HTMLSpanElement | null>(null);
   // The shell leaves finished sub-agents out; read each row's family (one cached request per
-  // shell generation) so every group lists them, not only the open thread's.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds this row's family in the thread family registry while the row is shown
-  useEffect(
-    () => threadFamilies.mount(appAtomRegistry, environmentId, threadId),
-    [environmentId, threadId],
+  // shell generation) so every group lists them, not only the open thread's. A row far down a
+  // long list asks once it nears view, and keeps its family from then on.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds this row's family in the thread family registry once the row has neared view
+  useEffect(() => {
+    const probe = probeRef.current;
+    if (probe === null) return;
+    let release: (() => void) | null = null;
+    const giveUp = whenSeen(probe, () => {
+      release = threadFamilies.mount(appAtomRegistry, environmentId, threadId);
+    });
+    return () => {
+      giveUp();
+      release?.();
+    };
+  }, [environmentId, threadId]);
+  return (
+    <>
+      <span ref={probeRef} data-owo-subagent-probe="" aria-hidden />
+      {subagents.length === 0 ? null : <SubagentCards {...props} subagents={subagents} />}
+    </>
   );
-  if (subagents.length === 0) return null;
-  return <SubagentCards {...props} subagents={subagents} />;
 }
 
 function SubagentCards(props: {
