@@ -47,8 +47,13 @@ if [[ "$current" != "$latest" ]]; then
 fi
 
 vp i
-(cd apps/desktop && vp test run src/app/DesktopAppIdentity.test.ts src/app/DesktopUserData.test.ts src/app/DesktopClerk.test.ts)
-(cd apps/web && vp test run --project unit src/owo)
+# owo's own tests, plus the upstream ones owo's hooks have broken before (the window, the app's
+# entry point, the sidebar) and the check that React Compiler still compiles every component.
+# `vp run check:changed <tag>` covers everything owo touches, but takes upstream's own failures
+# with it, so it stays a thing to run by hand.
+(cd apps/desktop && vp test run src/app/DesktopAppIdentity.test.ts src/app/DesktopUserData.test.ts src/app/DesktopClerk.test.ts src/window/DesktopWindow.test.ts)
+(cd apps/web && vp test run --project unit src/owo src/main.test.ts src/reactCompilerCoverage.test.ts)
+(cd apps/web && vp test run --project browser src/owo src/components/Sidebar.browser.test.tsx)
 vp run typecheck
 
 # t3 connect's public ids (clerk key, relay url) get baked in at build time. without them the

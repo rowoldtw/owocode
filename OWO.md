@@ -39,7 +39,7 @@ everything owo-only is in its own files. upstream files only get small hooks:
 | `ComposerPromptEditorTiptap.tsx`                                                                                                                                                                                         | "- " becomes a bullet as soon as the space is typed                                                                                          |
 | `Sidebar.tsx`, `SidebarChrome.tsx` (footer hover previews, `owo/footerPreviews`), `ProviderModelPicker.tsx`, `ThreadTerminalDrawer.tsx`, `useResizableWidth.ts`, `usePreviewPanelInlineSize.ts`, `threadSidebarWidth.ts` | data attributes for spaces and the model picker morph; double-click reset and owo size limits                                                |
 
-tests: `apps/web/src/owo/*.test.ts` (run by the update script) plus the desktop identity tests.
+tests: everything under `apps/web/src/owo/` (unit and browser), the desktop identity tests, and the upstream tests owo's hooks touch (window, entry point, sidebar, react compiler coverage). the update script runs them all; `vp run check:changed <stable tag>` checks everything owo changed.
 on macOS, `OWO_DISABLE_VIBRANCY=1` opens a plain opaque window if vibrancy ever misbehaves.
 
 ## update to a new stable
