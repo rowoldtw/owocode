@@ -807,10 +807,9 @@ html[data-owo-vibrancy] [data-user-message-bubble] {
   background-color: color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
 }
 :root.dark[data-owo-vibrancy] [data-user-message-bubble] {
-  /* the sidebar's tone over the card (it sits on the bare window glass, so it reads lighter);
-     the frost picks up what moves behind it the way the sidebar picks up the desktop */
+  /* the sidebar's tone over the card (it sits on the bare window glass, so it reads lighter).
+     No frost: a bubble scrolls with the card behind it, so there is nothing to blur. */
   background-color: rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(24px) saturate(1.6);
 }
 
 /* The composer floats a little above the card. */
