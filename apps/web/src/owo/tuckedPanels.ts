@@ -5,7 +5,7 @@
 // Hover mode opens a strip on hover; click mode bulges it with a tick (data-owo-strip-hover on
 // the card) and opens it on a click (data-owo-expanded). Either tucks away a moment after leaving.
 // A panel opened any other way (its toggle, a shortcut, the command palette) comes out opened too,
-// and the top bar ticks as it slides out on hover.
+// as does one the keyboard's focus moves into, and the top bar ticks as it slides out on hover.
 
 import { performOwoHaptic } from "./haptics";
 
@@ -212,6 +212,28 @@ export function startOwoTuckedPanels(): void {
     },
     { capture: true },
   );
+
+  // Focus arriving in a panel that's tucked out of sight brings it out (Tab, or a shortcut that
+  // focuses it), and it tucks again a moment after focus leaves, unless it went to a menu of the
+  // panel's or the pointer is on the panel.
+  document.addEventListener("focusin", (event) => {
+    if (!adaptive() || !(event.target instanceof Element)) return;
+    const tucked = event.target.closest<HTMLElement>(TUCKED);
+    if (tucked !== null && tucked.dataset.owoExpanded === undefined)
+      tucked.dataset.owoExpanded = "";
+  });
+  document.addEventListener("focusout", (event) => {
+    // (the window losing focus isn't focus leaving the panel)
+    if (!adaptive() || !(event.target instanceof Element) || !document.hasFocus()) return;
+    const panel = event.target.closest<HTMLElement>(TUCKED);
+    if (panel?.dataset.owoExpanded === undefined) return;
+    const next = event.relatedTarget;
+    if ((next instanceof Node && panel.contains(next)) || overPopup(next)) return;
+    window.setTimeout(() => {
+      if (panel !== hovered && !panel.contains(document.activeElement))
+        delete panel.dataset.owoExpanded;
+    }, LEAVE_GRACE_MS);
+  });
 
   // A panel that opens by any other way comes out opened rather than tucked. Clicks and keys are
   // what open one (toggles, shortcuts, the command palette); compare what was open around them.
