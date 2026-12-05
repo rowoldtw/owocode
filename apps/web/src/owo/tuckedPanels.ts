@@ -29,11 +29,9 @@ const TOGGLE: Partial<Record<Side, string>> = {
   bottom: "[data-terminal-toggle]:not(:disabled)",
 };
 
-const adaptive = () => document.documentElement.dataset.owoAutohidePanels !== undefined;
-const autohideBar = () => document.documentElement.dataset.owoAutohideHeader !== undefined;
 /** The top bar and the window controls that come and go with it. */
 const BAR = "[data-chat-header], [data-workspace-titlebar-controls], [data-sidebar-control]";
-const clickMode = () => adaptive() && document.documentElement.dataset.owoOpenOnClick !== undefined;
+const clickMode = () => document.documentElement.dataset.owoOpenOnClick !== undefined;
 const chatCard = () => document.querySelector("[data-chat-header]")?.parentElement ?? null;
 /** Menus, dialogs, their backdrops and toasts sit over the strips, portalled outside the app. */
 const overPopup = (target: EventTarget | null) =>
@@ -43,9 +41,8 @@ const overPopup = (target: EventTarget | null) =>
 /** The thread on screen, without the search a panel may keep in the address. */
 const route = () => location.pathname + location.hash.split("?")[0];
 
-/** Slides the tucked side panel out (Adaptive layout), once it has rendered. */
+/** Slides the tucked side panel out, once it has rendered. */
 export function revealOwoSidePanel(): void {
-  if (!adaptive()) return;
   requestAnimationFrame(() => {
     const panel = document.querySelector<HTMLElement>(SIDE_PANEL);
     if (panel !== null) panel.dataset.owoExpanded = "";
@@ -171,7 +168,7 @@ export function startOwoTuckedPanels(): void {
   document.addEventListener(
     "pointermove",
     (event) => {
-      if (!adaptive() || event.pointerType === "touch") return;
+      if (event.pointerType === "touch") return;
       follow(event.clientX, event.clientY, overPopup(event.target));
     },
     { passive: true },
@@ -181,7 +178,7 @@ export function startOwoTuckedPanels(): void {
   document.addEventListener(
     "pointerover",
     (event) => {
-      if (!adaptive() || !(event.target instanceof Element)) return;
+      if (!(event.target instanceof Element)) return;
       const next = event.target.closest<HTMLElement>(TUCKED);
       if (next === hovered) return;
       const previous = hovered;
@@ -217,14 +214,14 @@ export function startOwoTuckedPanels(): void {
   // focuses it), and it tucks again a moment after focus leaves, unless it went to a menu of the
   // panel's or the pointer is on the panel.
   document.addEventListener("focusin", (event) => {
-    if (!adaptive() || !(event.target instanceof Element)) return;
+    if (!(event.target instanceof Element)) return;
     const tucked = event.target.closest<HTMLElement>(TUCKED);
     if (tucked !== null && tucked.dataset.owoExpanded === undefined)
       tucked.dataset.owoExpanded = "";
   });
   document.addEventListener("focusout", (event) => {
     // (the window losing focus isn't focus leaving the panel)
-    if (!adaptive() || !(event.target instanceof Element) || !document.hasFocus()) return;
+    if (!(event.target instanceof Element) || !document.hasFocus()) return;
     const panel = event.target.closest<HTMLElement>(TUCKED);
     if (panel?.dataset.owoExpanded === undefined) return;
     const next = event.relatedTarget;
@@ -243,7 +240,6 @@ export function startOwoTuckedPanels(): void {
       return element !== null && !element.matches(".grid-rows-\\[0fr\\]");
     });
   const revealOpened = () => {
-    if (!adaptive()) return;
     const before = openSides();
     // Another thread's panels were already open: they arrive tucked, as they'd be left.
     const from = route();
@@ -274,7 +270,7 @@ export function startOwoTuckedPanels(): void {
   document.addEventListener(
     "pointerover",
     (event) => {
-      if (!autohideBar() || !(event.target instanceof Element)) return;
+      if (!(event.target instanceof Element)) return;
       const bar = event.target.closest(BAR) !== null;
       if (bar === onBar) return;
       onBar = bar;

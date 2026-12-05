@@ -48,6 +48,7 @@ function setFlag(name: string, on: boolean) {
 function applyToDocument(settings: OwoSettings) {
   // The Adaptive layout, the only one: the top bar hides until the pointer reaches it, and the
   // terminal, side panel and bots rail tuck against their edges, peeking out, until opened.
+  // Always on; owo.css keys its rules on them.
   setFlag("owoAutohideHeader", true);
   setFlag("owoAutohidePanels", true);
   setFlag("owoOpenOnClick", settings.adaptiveOpen === "click");
