@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { owoBrandPlugin, owoRenamedKey } from "../../vite/owoBrand";
 import german from "../i18n/translations/de.json" with { type: "json" };
 import english from "../i18n/translations/en.json" with { type: "json" };
+import owoGerman from "./translations/de.json" with { type: "json" };
 
 // The plugin is skipped while tests run (upstream tests assert upstream copy), so these call
 // its transform hook directly.
@@ -51,5 +52,11 @@ describe("owoBrandPlugin", () => {
       (translated as string).replace("T3 Code", "OwO Code"),
     );
     expect(JSON.stringify(catalog)).not.toContain("T3 Code");
+  });
+
+  it("adds OwO's own translations to a language's catalog", () => {
+    const result = transform(JSON.stringify(german), `${webSrc}i18n/translations/de.json`);
+    const catalog = JSON.parse(result?.code ?? "{}") as Record<string, unknown>;
+    expect(Object.entries(owoGerman).filter(([key, text]) => catalog[key] !== text)).toEqual([]);
   });
 });

@@ -52,8 +52,20 @@ let englishCatalog: Record<string, CatalogValue> | undefined;
 const english = () =>
   (englishCatalog ??= requireFromWeb(`${CATALOGS}en.json`) as Record<string, CatalogValue>);
 
-/** A locale's catalog with every renamed text's translation also under the renamed text's key. */
-function renameCatalog(code: string): string {
+/** OwO's own texts' translations for a locale (src/owo/translations), if it has any. */
+function owoTranslations(locale: string): Record<string, CatalogValue> {
+  try {
+    return requireFromWeb(`${OWO_DIR}translations/${locale}.json`) as Record<string, CatalogValue>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * A locale's catalog with every renamed text's translation also under the renamed text's key, and
+ * with OwO's own translations added.
+ */
+function renameCatalog(code: string, locale: string): string {
   const catalog = JSON.parse(code) as Record<string, CatalogValue>;
   for (const [key, text] of Object.entries(english())) {
     const translation = catalog[key];
@@ -61,7 +73,11 @@ function renameCatalog(code: string): string {
     const renamed = owoRenamedKey(key, text);
     if (renamed !== null) catalog[renamed] = translation;
   }
-  return JSON.stringify(catalog).replaceAll("T3 Code", OWO_APP_NAME);
+  const renamed = JSON.parse(JSON.stringify(catalog).replaceAll("T3 Code", OWO_APP_NAME)) as Record<
+    string,
+    CatalogValue
+  >;
+  return JSON.stringify({ ...renamed, ...owoTranslations(locale) });
 }
 
 export function owoBrandPlugin(): Plugin {
@@ -84,7 +100,10 @@ export function owoBrandPlugin(): Plugin {
       if (!/\.(tsx?|json)$/.test(file)) return null;
       if (!SCOPES.some((scope) => file.startsWith(scope)) || file.startsWith(OWO_DIR)) return null;
       if (!code.includes("T3 Code")) return null;
-      if (file.startsWith(CATALOGS)) return { code: renameCatalog(code), map: null };
+      if (file.startsWith(CATALOGS)) {
+        const locale = file.slice(CATALOGS.length).replace(/\.json$/, "");
+        return { code: renameCatalog(code, locale), map: null };
+      }
       return { code: code.replaceAll("T3 Code", OWO_APP_NAME), map: null };
     },
   };
