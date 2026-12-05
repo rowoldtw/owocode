@@ -1,6 +1,8 @@
 // owo: rebrands at build time so upstream files stay untouched: "T3 Code" -> "OwO Code", and
 // the T3Wordmark component -> src/owo/OwoWordmark.tsx (which pairs with upstream's "Code").
 // Skipped under vitest so upstream tests keep asserting upstream copy.
+import * as NodeModule from "node:module";
+
 import type { Plugin } from "vite-plus";
 
 const OWO_APP_NAME = "OwO Code";
@@ -18,7 +20,49 @@ const OWO_DIR = inRepo("apps/web/src/owo/");
 const T3_WORDMARK = inRepo("apps/web/src/components/T3Wordmark.tsx");
 const OWO_WORDMARK = inRepo("apps/web/src/owo/OwoWordmark.tsx");
 
+const CATALOGS = inRepo("apps/web/src/i18n/translations/");
+
 const cleanId = (id: string) => id.split("?")[0] ?? id;
+
+// A translation is looked up by a hash of its English text, which the rename changes. GT's own
+// hash (a dependency of gt-react, the runtime that looks the keys up) gives the renamed text's key.
+type CatalogValue = string | ReadonlyArray<unknown>;
+const requireFromWeb = NodeModule.createRequire(import.meta.url);
+const { hashSource } = NodeModule.createRequire(requireFromWeb.resolve("gt-react"))(
+  "generaltranslation/id",
+) as { hashSource: (input: { source: unknown; dataFormat: "ICU" | "JSX" }) => string };
+
+const rename = <Value extends CatalogValue>(value: Value) =>
+  JSON.parse(JSON.stringify(value).replaceAll("T3 Code", OWO_APP_NAME)) as Value;
+
+/**
+ * The key an English text has once renamed, or null when its own key can't be reproduced (the
+ * catalog doesn't say whether a text is a `gt()`/`msg()` string or `<T>` children, so the format
+ * is whichever gives the key it has).
+ */
+export function owoRenamedKey(key: string, english: CatalogValue): string | null {
+  for (const dataFormat of ["ICU", "JSX"] as const) {
+    if (hashSource({ source: english, dataFormat }) === key)
+      return hashSource({ source: rename(english), dataFormat });
+  }
+  return null;
+}
+
+let englishCatalog: Record<string, CatalogValue> | undefined;
+const english = () =>
+  (englishCatalog ??= requireFromWeb(`${CATALOGS}en.json`) as Record<string, CatalogValue>);
+
+/** A locale's catalog with every renamed text's translation also under the renamed text's key. */
+function renameCatalog(code: string): string {
+  const catalog = JSON.parse(code) as Record<string, CatalogValue>;
+  for (const [key, text] of Object.entries(english())) {
+    const translation = catalog[key];
+    if (translation === undefined || !JSON.stringify(text).includes("T3 Code")) continue;
+    const renamed = owoRenamedKey(key, text);
+    if (renamed !== null) catalog[renamed] = translation;
+  }
+  return JSON.stringify(catalog).replaceAll("T3 Code", OWO_APP_NAME);
+}
 
 export function owoBrandPlugin(): Plugin {
   return {
@@ -40,6 +84,7 @@ export function owoBrandPlugin(): Plugin {
       if (!/\.(tsx?|json)$/.test(file)) return null;
       if (!SCOPES.some((scope) => file.startsWith(scope)) || file.startsWith(OWO_DIR)) return null;
       if (!code.includes("T3 Code")) return null;
+      if (file.startsWith(CATALOGS)) return { code: renameCatalog(code), map: null };
       return { code: code.replaceAll("T3 Code", OWO_APP_NAME), map: null };
     },
   };

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { owoBrandPlugin } from "../../vite/owoBrand";
+import { owoBrandPlugin, owoRenamedKey } from "../../vite/owoBrand";
+import german from "../i18n/translations/de.json" with { type: "json" };
+import english from "../i18n/translations/en.json" with { type: "json" };
 
 // The plugin is skipped while tests run (upstream tests assert upstream copy), so these call
 // its transform hook directly.
@@ -23,5 +25,31 @@ describe("owoBrandPlugin", () => {
 
   it("leaves owo's own files alone", () => {
     expect(transform('"T3 Code"', `${webSrc}owo/index.ts`)).toBeNull();
+  });
+
+  // A text whose key can't be reproduced would lose its translation; a GT upgrade that changes
+  // how keys are made shows up here.
+  it("finds the renamed key of every text that names the app", () => {
+    const named = Object.entries(english).filter(([, text]) =>
+      JSON.stringify(text).includes("T3 Code"),
+    );
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.filter(([key, text]) => owoRenamedKey(key, text) === null)).toEqual([]);
+  });
+
+  it("keeps translations of renamed texts reachable", () => {
+    const [key, source] =
+      Object.entries(english).find(
+        ([, text]) => text === "{organization} manages T3 Code updates.",
+      ) ?? [];
+    const translated = (german as Record<string, unknown>)[key ?? ""];
+    expect(translated).toEqual(expect.stringContaining("T3 Code"));
+
+    const result = transform(JSON.stringify(german), `${webSrc}i18n/translations/de.json`);
+    const catalog = JSON.parse(result?.code ?? "{}") as Record<string, unknown>;
+    expect(catalog[owoRenamedKey(key ?? "", source ?? "") ?? ""]).toBe(
+      (translated as string).replace("T3 Code", "OwO Code"),
+    );
+    expect(JSON.stringify(catalog)).not.toContain("T3 Code");
   });
 });
