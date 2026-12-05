@@ -110,16 +110,13 @@
 }
 
 /* What a bot is doing, on its tile: a sweep round the edge while it works, a dot when it needs
-   you (pulsing twice as it starts waiting) or failed, nothing when idle. The sweep steps at about
-   10 frames a second, so a busy bot doesn't keep the GPU drawing at the display's full rate. */
-@property --owo-bot-sweep {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
+   you (pulsing twice as it starts waiting) or failed, nothing when idle. The sweep is a gradient
+   turning inside a ring-shaped mask, so the compositor moves it without restyling or repainting,
+   and it steps at about 10 frames a second, so a busy bot doesn't keep the GPU drawing at the
+   display's full rate. */
 @keyframes owo-bot-sweep {
   to {
-    --owo-bot-sweep: 360deg;
+    rotate: 360deg;
   }
 }
 @keyframes owo-bot-call {
@@ -131,32 +128,39 @@
 [data-owo-bot-tile] {
   position: relative;
 }
-[data-owo-bot-tile]::before,
+[data-owo-bot-sweep],
 [data-owo-bot-tile]::after {
-  content: "";
   position: absolute;
   pointer-events: none;
   opacity: 0;
   transition: opacity 200ms ease-out;
 }
-[data-owo-bot-tile]::before {
+[data-owo-bot-sweep] {
   inset: 0;
   padding: 1.5px;
   border-radius: inherit;
-  background: conic-gradient(
-    from var(--owo-bot-sweep),
-    var(--primary) 0 28%,
-    color-mix(in srgb, var(--primary) 18%, transparent) 28%
-  );
+  overflow: hidden;
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
 }
-[data-owo-bot-tile][data-owo-bot-activity="running"]::before {
+/* Twice the tile, so it covers the ring at every angle. */
+[data-owo-bot-sweep] > span {
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(
+    var(--primary) 0 28%,
+    color-mix(in srgb, var(--primary) 18%, transparent) 28%
+  );
+}
+[data-owo-bot-tile][data-owo-bot-activity="running"] > [data-owo-bot-sweep] {
   opacity: 1;
+}
+[data-owo-bot-tile][data-owo-bot-activity="running"] > [data-owo-bot-sweep] > span {
   animation: owo-bot-sweep 1.6s steps(16) infinite;
 }
 [data-owo-bot-tile]::after {
+  content: "";
   top: 3px;
   right: 3px;
   width: 7px;
@@ -174,7 +178,7 @@
   background-color: var(--destructive, #dc2626);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-owo-bot-tile]::before,
+  [data-owo-bot-sweep] > span,
   [data-owo-bot-tile]::after {
     animation: none !important;
   }

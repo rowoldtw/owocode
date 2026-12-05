@@ -124,11 +124,23 @@ function BotsRail(props: {
 }
 
 /** A tile shows what its bot is doing (bots.css animates by data-owo-bot-activity). */
-function BotTileButton({ bot, ...props }: ComponentProps<"button"> & { readonly bot: OwoBot }) {
+function BotTileButton({
+  bot,
+  children,
+  ...props
+}: ComponentProps<"button"> & { readonly bot: OwoBot }) {
   const threadRef = bot.threadId === null ? null : scopeThreadRef(bot.environmentId, bot.threadId);
   const shell = useThreadShell(threadRef);
   const activity = shell === null ? "idle" : botActivity(resolveSidebarThreadStatus(shell));
-  return <button type="button" data-owo-bot-tile="" data-owo-bot-activity={activity} {...props} />;
+  return (
+    <button type="button" data-owo-bot-tile="" data-owo-bot-activity={activity} {...props}>
+      {/* The working sweep: a ring (outer) around a turning gradient (inner), bots.css. */}
+      <span data-owo-bot-sweep="" aria-hidden>
+        <span />
+      </span>
+      {children}
+    </button>
+  );
 }
 
 const PEEK_MESSAGE_CHARS = 280;
