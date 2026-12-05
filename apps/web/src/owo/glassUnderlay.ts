@@ -45,24 +45,34 @@ export function startOwoGlassUnderlay(): void {
       patch.remove();
       patches.delete(popup);
     }
-    for (const popup of popups) {
-      let patch = patches.get(popup);
-      if (patch === undefined) {
-        patch = document.createElement("div");
-        layer.append(patch);
-        patches.set(popup, patch);
-      }
+    // Measure every popup before moving any patch: a write between two reads would have the
+    // browser lay the page out again for each popup.
+    const placed = [...popups].map((popup) => {
       const rect = popup.getBoundingClientRect();
       const style = getComputedStyle(popup);
       // A patch follows a frame behind, so it would trail a moving popup: show it once settled.
       const settled = popup.getAnimations().length === 0;
       const shown =
         settled && rect.width > 0 && style.visibility !== "hidden" && style.display !== "none";
+      return {
+        popup,
+        rect,
+        radius: style.borderTopLeftRadius,
+        opacity: shown ? String(effectiveOpacity(popup)) : "0",
+      };
+    });
+    for (const { popup, rect, radius, opacity } of placed) {
+      let patch = patches.get(popup);
+      if (patch === undefined) {
+        patch = document.createElement("div");
+        layer.append(patch);
+        patches.set(popup, patch);
+      }
       patch.style.transform = `translate(${rect.left}px, ${rect.top}px)`;
       patch.style.width = `${rect.width}px`;
       patch.style.height = `${rect.height}px`;
-      patch.style.borderRadius = style.borderTopLeftRadius;
-      patch.style.opacity = shown ? String(effectiveOpacity(popup)) : "0";
+      patch.style.borderRadius = radius;
+      patch.style.opacity = opacity;
     }
     if (patches.size > 0) frame = requestAnimationFrame(sync);
   };
