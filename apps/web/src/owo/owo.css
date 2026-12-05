@@ -1147,16 +1147,23 @@ html[data-owo-vibrancy] [data-slot="sidebar"] .drag-region > .flex-1 > div:first
 }
 
 /* It joins the frame: no hairline and no background of its own (its canvas is see-through too,
-   owo/terminalGlass.ts), so the frame painted around the chat card shows behind it. */
+   owo/terminalGlass.ts), so the frame painted around the chat card shows behind it. A theme whose
+   terminal has a color of its own (data-owo-terminal-own) keeps that color under its text. */
 /* (The attribute is doubled to outrank the rule that clears inner page backgrounds.) */
 html[data-owo-vibrancy]
   [data-slot="sidebar-inset"]
   [data-thread-terminal-drawer][data-thread-terminal-drawer] {
-  --terminal-background: var(--owo-frame-color);
   border-top-color: transparent !important;
   background-color: transparent !important;
 }
-html[data-owo-vibrancy] [data-thread-terminal-drawer] .bg-\(--terminal-background\) {
+html[data-owo-vibrancy]
+  [data-slot="sidebar-inset"]
+  [data-thread-terminal-drawer]:not([data-owo-terminal-own]) {
+  --terminal-background: var(--owo-frame-color);
+}
+html[data-owo-vibrancy]
+  [data-thread-terminal-drawer]:not([data-owo-terminal-own])
+  .bg-\(--terminal-background\) {
   background-color: transparent;
 }
 

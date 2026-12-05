@@ -111,6 +111,7 @@ import {
   resolveTerminalFontSizePreference,
   TYPOGRAPHY_ADVANCED_STORAGE_KEY,
 } from "../appearanceFonts";
+import { owoMarkTerminalTheme } from "../owo/terminalGlass";
 
 const MIN_DRAWER_HEIGHT = 180;
 const MAX_DRAWER_HEIGHT_RATIO = 0.75;
@@ -353,6 +354,8 @@ export function terminalThemeFromApp(mountElement?: HTMLElement | null): Ghostty
     mountElement?.closest("[data-thread-terminal-drawer]") ??
     document.querySelector("[data-thread-terminal-drawer]") ??
     document.body;
+  // owo: a theme's own terminal color is kept rather than joined to the frame (owo/terminalGlass.ts).
+  owoMarkTerminalTheme(drawerSurface, mountElement);
   const drawerStyles = getComputedStyle(drawerSurface);
   const themeStyles = mountElement ? getComputedStyle(mountElement) : drawerStyles;
   const colorScheme = themeStyles.colorScheme;
